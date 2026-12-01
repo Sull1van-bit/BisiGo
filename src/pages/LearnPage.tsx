@@ -375,7 +375,7 @@ export const LearnPage: React.FC = () => {
                               <div className="relative flex items-center justify-center">
                                 {/* Active Node Speech Bubble */}
                                 {isCurrent && (
-                                  <div className="absolute -top-11 z-20 flex flex-col items-center pointer-events-none">
+                                  <div className="absolute -top-12 z-20 flex flex-col items-center pointer-events-none">
                                     <div className="bg-white dark:bg-[#1E293B] border-2 border-[#E2E8F0] dark:border-[#334155] text-[#0066CC] dark:text-[#60B2FF] font-black uppercase text-xs px-3 py-1 rounded-xl shadow-sm tracking-wider flex items-center gap-1 whitespace-nowrap">
                                       <Play size={12} weight="fill" />
                                       <span>{t('MULAI', 'START')}</span>
@@ -384,9 +384,15 @@ export const LearnPage: React.FC = () => {
                                   </div>
                                 )}
 
-                                {/* Outer ring scoped strictly around the 3D button so it never cuts into the label */}
-                                {isCurrent && (
-                                  <div className={`absolute -inset-2.5 rounded-full border-4 border-dashed ${themeStyle.ringBorder} pointer-events-none`} />
+                                {/* Single clean solid outer ring aligned around the full 3D puck (including bottom lip) */}
+                                {(isCurrent || isSelected) && (
+                                  <div
+                                    className={`absolute -top-2.5 -left-2.5 -right-2.5 -bottom-[15px] rounded-full pointer-events-none transition-opacity duration-150 ${
+                                      isCurrent
+                                        ? `border-[4px] ${themeStyle.ringBorder} ${isSelected ? 'opacity-100' : 'opacity-45'}`
+                                        : 'border-[3px] border-[#1A8CFF]/80'
+                                    }`}
+                                  />
                                 )}
 
                                 {/* 3D Oval Token Button */}
@@ -395,9 +401,7 @@ export const LearnPage: React.FC = () => {
                                   onClick={() => handleNodeClick(level, unit)}
                                   aria-expanded={isSelected}
                                   aria-haspopup="dialog"
-                                  className={`path-node-btn w-[78px] h-[70px] rounded-full flex items-center justify-center relative active:translate-y-[6px] active:shadow-none transition-all duration-75 select-none focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#1A8CFF] ${nodeBg} ${
-                                    isSelected ? 'ring-4 ring-[#1A8CFF] ring-offset-2 dark:ring-offset-[#0F172A]' : ''
-                                  }`}
+                                  className={`path-node-btn w-[78px] h-[70px] rounded-full flex items-center justify-center relative active:translate-y-[6px] active:shadow-none transition-all duration-75 select-none focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#1A8CFF] ${nodeBg}`}
                                   aria-label={`Level ${level.id}: ${
                                     language === 'en' ? level.title.en : level.title.id
                                   }`}
@@ -422,7 +426,7 @@ export const LearnPage: React.FC = () => {
                               </div>
 
                               {/* Level ID Subtitle */}
-                              <span className="text-xs font-black text-[#64748B] dark:text-[#94A3B8] mt-3 tracking-wide text-center max-w-[150px] sm:max-w-[190px] leading-tight">
+                              <span className="text-xs font-black text-[#64748B] dark:text-[#94A3B8] mt-4 tracking-wide text-center max-w-[150px] sm:max-w-[190px] leading-tight">
                                 {language === 'en' ? level.title.en : level.title.id}
                               </span>
                             </div>
