@@ -137,6 +137,6 @@ Verifikasi teknis terakhir pada bundel produksi `dist/` mencatat hasil berikut:
 5. Buka "PENGATURAN" (`/settings`) untuk mengganti bahasa (`ID`/`EN`), tema terang/gelap, mixer audio, izin kamera, atau mereset progres belajar.
 6. Apabila perangkat pengujian tidak dilengkapi webcam atau akses kamera belum diizinkan, gunakan tombol "Tidak Bisa Pakai Kamera Sekarang" di bawah bingkai kamera untuk melanjutkan ke tahap berikutnya.
 
-## Transparansi penggunaan AI, sumber model, dan keamanan
+## Transparansi penggunaan AI
 
-Pengembangan BisiGo menggunakan **Antigravity** sebagai coding assistant untuk penyusunan kode antarmuka, pengujian otomatis, serta integrasi alur deteksi kamera. Seluruh kode diverifikasi melalui kompilasi TypeScript ketat, tes unit, dan tes E2E peramban. Model deteksi isyarat BISINDO (`kata_v2.tflite`, `abjad_v2.tflite`, dan `angka_v2.tflite`) berasal dari repositori [Patuli-ML](https://github.com/Patuli-Pahlawan-Tuli/Patuli-ML/tree/main), dipadukan dengan model gerbang tangan MediaPipe lokal. Data pengguna dan frame video tidak dikirim ke server eksternal, kunci kredensial dikecualikan lewat `.gitignore`, dan akses data akun pada Supabase dibatasi per pengguna menggunakan Row Level Security (`auth.uid() = user_id`).
+Pengembangan BisiGo menggunakan **Antigravity** sebagai coding assistant untuk penyusunan kode, pengujian otomatis, serta integrasi alur deteksi kamera. Seluruh kode diverifikasi melalui kompilasi TypeScript ketat, tes unit, dan tes E2E. Model deteksi isyarat BISINDO (`kata_v2.tflite`, `abjad_v2.tflite`, dan `angka_v2.tflite`) berasal dari repositori [Patuli-ML](https://github.com/Patuli-Pahlawan-Tuli/Patuli-ML/tree/main), dipadukan dengan MediaPipe lokal.
