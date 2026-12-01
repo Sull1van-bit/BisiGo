@@ -976,13 +976,23 @@ function SignPoseArms({
     case 'satu':
     case 'i':
     case 'j':
-    case 'atas':
       return (
         <g>
           {relaxedLeft}
           <ArmSleeve shoulder={[75, 138]} elbow={[50, 142]} wrist={[74, 124]} palette={palette} />
           <MotionBadge animClass="chibi-anim-bob" animate={animate}>
             <ChibiHand kind="point-up" x={76} y={110} rotate={-4} palette={palette} />
+          </MotionBadge>
+        </g>
+      );
+
+    case 'atas':
+      return (
+        <g>
+          {relaxedLeft}
+          <ArmSleeve shoulder={[75, 138]} elbow={[54, 136]} wrist={[74, 108]} palette={palette} />
+          <MotionBadge animClass="chibi-anim-bob" animate={animate}>
+            <ChibiHand kind="flat-palm-up" x={78} y={102} rotate={-6} palette={palette} />
           </MotionBadge>
         </g>
       );
@@ -1004,11 +1014,6 @@ function SignPoseArms({
 
     case 'empat':
     case 'lima':
-    case 'enam':
-    case 'tujuh':
-    case 'delapan':
-    case 'sembilan':
-    case 'sepuluh':
       return (
         <g>
           {relaxedLeft}
@@ -1019,8 +1024,56 @@ function SignPoseArms({
         </g>
       );
 
+    case 'enam':
+      return (
+        <g>
+          <ArmSleeve shoulder={[75, 138]} elbow={[52, 152]} wrist={[80, 140]} palette={palette} />
+          <ArmSleeve shoulder={[145, 138]} elbow={[168, 152]} wrist={[140, 140]} palette={palette} />
+          <MotionBadge animClass="chibi-anim-pulse" animate={animate}>
+            <ChibiHand kind="fist" x={82} y={132} rotate={-8} palette={palette} />
+            <ChibiHand kind="flat-palm-open" x={138} y={130} rotate={8} mirrorX palette={palette} />
+          </MotionBadge>
+        </g>
+      );
+
+    case 'tujuh':
+    case 'delapan':
+      return (
+        <g>
+          <ArmSleeve shoulder={[75, 138]} elbow={[52, 152]} wrist={[80, 140]} palette={palette} />
+          <ArmSleeve shoulder={[145, 138]} elbow={[168, 152]} wrist={[140, 140]} palette={palette} />
+          <MotionBadge animClass="chibi-anim-pulse" animate={animate}>
+            <ChibiHand kind="v-up" x={82} y={130} rotate={-8} palette={palette} />
+            <ChibiHand kind="flat-palm-open" x={138} y={130} rotate={8} mirrorX palette={palette} />
+          </MotionBadge>
+        </g>
+      );
+
+    case 'sembilan':
+    case 'sepuluh':
+      return (
+        <g>
+          <ArmSleeve shoulder={[75, 138]} elbow={[52, 152]} wrist={[80, 140]} palette={palette} />
+          <ArmSleeve shoulder={[145, 138]} elbow={[168, 152]} wrist={[140, 140]} palette={palette} />
+          <MotionBadge animClass="chibi-anim-pulse" animate={animate}>
+            <ChibiHand kind="flat-palm-open" x={82} y={130} rotate={-8} palette={palette} />
+            <ChibiHand kind="flat-palm-open" x={138} y={130} rotate={8} mirrorX palette={palette} />
+          </MotionBadge>
+        </g>
+      );
+
     // === PATULI-ML KATA (23 words) ===
     case 'kamu':
+      return (
+        <g>
+          {relaxedLeft}
+          <ArmSleeve shoulder={[75, 138]} elbow={[54, 152]} wrist={[84, 138]} palette={palette} />
+          <MotionBadge animClass="chibi-anim-pulse" animate={animate}>
+            <ChibiHand kind="point-up" x={90} y={130} rotate={-10} palette={palette} />
+          </MotionBadge>
+        </g>
+      );
+
     case 'kanan':
       return (
         <g>
@@ -1044,13 +1097,25 @@ function SignPoseArms({
       );
 
     case 'bawah':
-    case 'lagi':
       return (
         <g>
           {relaxedLeft}
-          <ArmSleeve shoulder={[75, 138]} elbow={[52, 144]} wrist={[78, 128]} palette={palette} />
+          <ArmSleeve shoulder={[75, 138]} elbow={[56, 158]} wrist={[84, 160]} palette={palette} />
           <MotionBadge animClass="chibi-anim-down" animate={animate}>
-            <ChibiHand kind="v-down" x={80} y={142} rotate={8} palette={palette} />
+            <ChibiHand kind="flat-palm-up" x={94} y={162} rotate={8} palette={palette} />
+          </MotionBadge>
+        </g>
+      );
+
+    case 'lagi':
+    case 'sama-sama':
+    case 'sama sama':
+      return (
+        <g>
+          {relaxedLeft}
+          <ArmSleeve shoulder={[75, 138]} elbow={[54, 148]} wrist={[86, 136]} palette={palette} />
+          <MotionBadge animClass="chibi-anim-down" animate={animate}>
+            <ChibiHand kind="v-down" x={94} y={148} rotate={4} palette={palette} />
           </MotionBadge>
         </g>
       );
@@ -1068,16 +1133,23 @@ function SignPoseArms({
       );
 
     case 'apa':
-    case 'mana':
-    case 'sama-sama':
-    case 'sama sama':
       return (
         <g>
-          <ArmSleeve shoulder={[75, 138]} elbow={[54, 160]} wrist={[80, 156]} palette={palette} />
-          <ArmSleeve shoulder={[145, 138]} elbow={[166, 160]} wrist={[140, 156]} palette={palette} />
+          {relaxedLeft}
+          <ArmSleeve shoulder={[75, 138]} elbow={[52, 152]} wrist={[78, 138]} palette={palette} />
           <MotionBadge animClass="chibi-anim-rock" animate={animate}>
-            <ChibiHand kind="flat-palm-up" x={84} y={156} palette={palette} />
-            <ChibiHand kind="flat-palm-up" x={136} y={156} palette={palette} />
+            <ChibiHand kind="flat-palm-open" x={82} y={128} rotate={-10} palette={palette} />
+          </MotionBadge>
+        </g>
+      );
+
+    case 'mana':
+      return (
+        <g>
+          {relaxedLeft}
+          <ArmSleeve shoulder={[75, 138]} elbow={[54, 156]} wrist={[84, 152]} palette={palette} />
+          <MotionBadge animClass="chibi-anim-slide" animate={animate}>
+            <ChibiHand kind="flat-palm-up" x={96} y={154} palette={palette} />
           </MotionBadge>
         </g>
       );
@@ -1130,14 +1202,26 @@ function SignPoseArms({
         </g>
       );
 
-    case 'cinta':
     case 'ingin':
       return (
         <g>
-          <ArmSleeve shoulder={[74, 138]} elbow={[58, 170]} wrist={[122, 152]} palette={palette} width={17} />
-          <ChibiHand kind="flat-palm-side" x={128} y={148} rotate={-38} scale={0.9} palette={palette} />
-          <ArmSleeve shoulder={[146, 138]} elbow={[162, 170]} wrist={[98, 152]} palette={palette} width={17} />
-          <ChibiHand kind="flat-palm-side" x={92} y={148} rotate={38} scale={0.9} mirrorX palette={palette} />
+          {relaxedLeft}
+          <ArmSleeve shoulder={[75, 138]} elbow={[54, 156]} wrist={[86, 148]} palette={palette} />
+          <MotionBadge animClass="chibi-anim-pulse" animate={animate}>
+            <ChibiHand kind="flat-palm-open" x={94} y={140} rotate={-6} palette={palette} />
+          </MotionBadge>
+        </g>
+      );
+
+    case 'cinta':
+      return (
+        <g>
+          <ArmSleeve shoulder={[75, 138]} elbow={[54, 160]} wrist={[90, 152]} palette={palette} />
+          <ArmSleeve shoulder={[145, 138]} elbow={[166, 160]} wrist={[130, 152]} palette={palette} />
+          <MotionBadge animClass="chibi-anim-pulse" animate={animate}>
+            <ChibiHand kind="c-cup" x={98} y={148} rotate={12} palette={palette} />
+            <ChibiHand kind="c-cup" x={122} y={148} rotate={-12} mirrorX palette={palette} />
+          </MotionBadge>
         </g>
       );
 

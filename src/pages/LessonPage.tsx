@@ -8,13 +8,16 @@ import {
   generateCharacterPracticeSteps,
   formatSignLabel,
 } from '../curriculum';
-import { ExerciseStep, RoboflowPrediction, SignData } from '../types';
+import { ExerciseStep, RoboflowPrediction, SignData, ComboMilestone, CompletionReward } from '../types';
 import { DuoButton } from '../components/DuoButton';
 import { DuoCard } from '../components/DuoCard';
 import { ChibiSignDemonstrator } from '../components/ChibiSignDemonstrator';
 import { SentenceSignDemonstrator } from '../components/SentenceSignDemonstrator';
+import { Mascot } from '../components/Mascot';
 import { Modal } from '../components/Modal';
 import { ThemeToggle } from '../components/ThemeToggle';
+import { getXpLevelInfo } from '../utils/progression';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
   advanceChainedCamera,
   ChainedCameraState,
@@ -23,11 +26,14 @@ import {
 } from '../utils/sentenceExercise';
 import {
   captureVideoFrame,
+  createSignConfirmationState,
+  DEFAULT_CONFIRMATION_FRAMES,
   detectPatuliSignFromCanvas,
-  findMatchingPrediction,
   preloadPatuliModel,
+  SignConfirmationState,
+  stepSignConfirmation,
   TARGET_CONFIDENCE_THRESHOLD,
-} from '../services/vision';
+} from '../ml';
 import {
   getAudioSettings,
   playSfx,
@@ -43,14 +49,14 @@ import {
   Flame,
   Camera,
   CameraSlash,
-  Sparkle,
-  HandPeace,
   Info,
   ArrowCounterClockwise,
   ArrowRight,
   Trash,
   SpeakerHigh,
   SpeakerSlash,
+  Crown,
+  Sparkle,
 } from '@phosphor-icons/react';
 
 const getCharacterForSign = (sign: SignData): 'rafael' | 'kana' => {
@@ -67,7 +73,19 @@ export const LessonPage: React.FC = () => {
     signClass?: string;
   }>();
   const navigate = useNavigate();
-  const { user, language, completeLevel, recordCharacterPractice, getCharacterMastery, loginAsGuest, t } = useApp();
+  const {
+    user,
+    language,
+    currentCombo,
+    bestCombo,
+    recordCorrectAnswer,
+    recordWrongAnswer,
+    completeLevel,
+    completePracticeSession,
+    getCharacterMastery,
+    loginAsGuest,
+    t,
+  } = useApp();
 
   const isCharacterPractice = category === 'abjad' || category === 'angka';
   const characterCategory = isCharacterPractice ? (category as 'abjad' | 'angka') : null;
@@ -106,13 +124,75 @@ export const LessonPage: React.FC = () => {
 
   const [currentStepIndex, setCurrentStepIndex] = useState(0);
 
-  // Reset step index if route params change
+  // Session performance metrics (refs so rapid transitions always read latest values)
+  const sessionStatsRef = useRef({
+    correctCount: 0,
+    mistakes: 0,
+    skippedCount: 0,
+    maxSessionCombo: 0,
+  });
+
+  // Game-feel & mascot celebration state
+  const [comboToast, setComboToast] = useState<{
+    milestone: ComboMilestone;
+    character: 'rafael' | 'kana';
+    bounceKey: number;
+  } | null>(null);
+  const [comboSpotlight, setComboSpotlight] = useState<{
+    milestone: ComboMilestone;
+    character: 'rafael' | 'kana';
+    bounceKey: number;
+  } | null>(null);
+  const [floatingPop, setFloatingPop] = useState<{
+    id: number;
+    text: string;
+    tone: 'blue' | 'gold' | 'fire';
+  } | null>(null);
+  const [brokenComboNotice, setBrokenComboNotice] = useState<number | null>(null);
+  const [shakeActive, setShakeActive] = useState(false);
+  const [displayedXp, setDisplayedXp] = useState(0);
+  const [barXp, setBarXp] = useState(0);
+  const juiceTimersRef = useRef<number[]>([]);
+
+  const scheduleJuiceTimer = (fn: () => void, ms: number) => {
+    const id = window.setTimeout(() => {
+      juiceTimersRef.current = juiceTimersRef.current.filter(tId => tId !== id);
+      fn();
+    }, ms);
+    juiceTimersRef.current.push(id);
+  };
+
+  const prefersReducedMotion = () =>
+    typeof window !== 'undefined' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const fireConfetti = (opts: confetti.Options) => {
+    if (prefersReducedMotion()) return;
+    try {
+      confetti(opts);
+    } catch {
+      // Ignore canvas-confetti fallback errors in headless environments
+    }
+  };
+
+  // Reset step index and session telemetry if route params change
   useEffect(() => {
     setCurrentStepIndex(0);
     setIsCompletedModalOpen(false);
     setEarnedSummary(null);
     setPracticedCharacterClasses([]);
     setCharacterMasterySummary(null);
+    sessionStatsRef.current = {
+      correctCount: 0,
+      mistakes: 0,
+      skippedCount: 0,
+      maxSessionCombo: 0,
+    };
+    setComboToast(null);
+    setComboSpotlight(null);
+    setFloatingPop(null);
+    setBrokenComboNotice(null);
+    setShakeActive(false);
   }, [levelId, characterCategory, decodedSignClass]);
 
   // Quiz & Word-Bank state
@@ -157,13 +237,19 @@ export const LessonPage: React.FC = () => {
   const [cameraLoading, setCameraLoading] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [targetConfidence, setTargetConfidence] = useState(0);
+  const [handDetected, setHandDetected] = useState(false);
+  const [confirmationProgress, setConfirmationProgress] = useState<{ count: number; required: number }>({
+    count: 0,
+    required: DEFAULT_CONFIRMATION_FRAMES,
+  });
+  const confirmationRef = useRef<SignConfirmationState>(createSignConfirmationState());
   const [inferenceError, setInferenceError] = useState<string | null>(null);
   const [detectionSuccess, setDetectionSuccess] = useState(false);
   const [showCameraHint, setShowCameraHint] = useState(true);
 
   // Completion modal state
   const [isCompletedModalOpen, setIsCompletedModalOpen] = useState(false);
-  const [earnedSummary, setEarnedSummary] = useState<{ xpEarned: number; streakIncremented: boolean } | null>(null);
+  const [earnedSummary, setEarnedSummary] = useState<CompletionReward | null>(null);
   const [practicedCharacterClasses, setPracticedCharacterClasses] = useState<string[]>([]);
   const [characterMasterySummary, setCharacterMasterySummary] = useState<{
     averageMastery: number;
@@ -171,6 +257,126 @@ export const LessonPage: React.FC = () => {
   } | null>(null);
 
   const currentStep = steps[currentStepIndex];
+
+  const triggerCorrectJuice = (
+    sfxKind: 'correct' | 'cameraSuccess',
+    character: 'rafael' | 'kana'
+  ) => {
+    const res = recordCorrectAnswer();
+    sessionStatsRef.current.correctCount += 1;
+    sessionStatsRef.current.maxSessionCombo = Math.max(
+      sessionStatsRef.current.maxSessionCombo,
+      res.combo
+    );
+    setBrokenComboNotice(null);
+
+    playSfx(sfxKind, res.combo);
+
+    const popId = Date.now() + Math.random();
+    const popText = res.milestone?.bonusXp
+      ? `🔥 ${res.combo}x KOMBO! +${res.milestone.bonusXp} XP`
+      : res.combo >= 2
+      ? `🔥 ${res.combo}x ${t('KOMBO!', 'COMBO!')}`
+      : t('TEPAT! ✓', 'NICE! ✓');
+    setFloatingPop({
+      id: popId,
+      text: popText,
+      tone: res.combo >= 5 ? 'fire' : res.combo >= 3 ? 'gold' : 'blue',
+    });
+    scheduleJuiceTimer(() => {
+      setFloatingPop(prev => (prev?.id === popId ? null : prev));
+    }, 950);
+
+    if (res.milestone) {
+      playSfx('comboMilestone');
+      if (res.milestone.tier === 'spark') {
+        setComboToast({ milestone: res.milestone, character, bounceKey: Date.now() });
+        scheduleJuiceTimer(() => {
+          setComboToast(prev => (prev?.milestone.combo === res.milestone?.combo ? null : prev));
+        }, 2800);
+      } else {
+        setComboToast(null);
+        setComboSpotlight({ milestone: res.milestone, character, bounceKey: Date.now() });
+        fireConfetti({
+          particleCount: res.milestone.tier === 'legend' ? 95 : 65,
+          spread: 75,
+          origin: { y: 0.58 },
+          colors: ['#FF9600', '#FFC800', '#1A8CFF', '#12B886'],
+        });
+      }
+    }
+  };
+
+  const triggerWrongJuice = () => {
+    const { brokenCombo } = recordWrongAnswer();
+    sessionStatsRef.current.mistakes += 1;
+    setComboToast(null);
+    setBrokenComboNotice(brokenCombo >= 2 ? brokenCombo : null);
+    playSfx(brokenCombo >= 2 ? 'comboBreak' : 'wrong');
+
+    if (!prefersReducedMotion()) {
+      setShakeActive(false);
+      window.requestAnimationFrame(() => {
+        setShakeActive(true);
+        scheduleJuiceTimer(() => setShakeActive(false), 360);
+      });
+    }
+  };
+
+  // Animated XP count-up & level bar fill when completion modal opens
+  useEffect(() => {
+    if (!isCompletedModalOpen || !earnedSummary) return;
+
+    if (prefersReducedMotion()) {
+      setDisplayedXp(earnedSummary.xpEarned);
+      setBarXp(earnedSummary.newXp);
+      return;
+    }
+
+    setDisplayedXp(0);
+    setBarXp(earnedSummary.previousXp);
+
+    const total = earnedSummary.xpEarned;
+    const stepsCount = Math.max(1, Math.min(20, total));
+    let step = 0;
+    const intervalId = window.setInterval(() => {
+      step += 1;
+      const ratio = step / stepsCount;
+      // Ease-out quad for satisfying deceleration on final XP number
+      const eased = 1 - (1 - ratio) * (1 - ratio);
+      setDisplayedXp(Math.round(total * eased));
+      if (step % 2 === 0 || step === stepsCount) {
+        playSfx('xpTick', step);
+      }
+      if (step >= stepsCount) {
+        window.clearInterval(intervalId);
+        setDisplayedXp(total);
+      }
+    }, 34);
+
+    const barTimer = window.setTimeout(() => {
+      setBarXp(earnedSummary.newXp);
+    }, 220);
+
+    let levelUpTimer: number | undefined;
+    if (earnedSummary.leveledUp) {
+      levelUpTimer = window.setTimeout(() => {
+        playSfx('levelUp');
+        fireConfetti({
+          particleCount: 90,
+          spread: 85,
+          origin: { y: 0.5 },
+          colors: ['#FFC800', '#FF9600', '#1A8CFF', '#38D9A9'],
+        });
+      }, 480);
+    }
+
+    return () => {
+      window.clearInterval(intervalId);
+      window.clearTimeout(barTimer);
+      if (levelUpTimer !== undefined) window.clearTimeout(levelUpTimer);
+    };
+  }, [isCompletedModalOpen, earnedSummary]);
 
   // Adaptive vertical-layered background music (base layer on study/quiz, focus layer crossfaded in on camera)
   useEffect(() => {
@@ -222,12 +428,18 @@ export const LessonPage: React.FC = () => {
     webcamSessionRef.current += 1;
     pendingStreamPromiseRef.current = null;
     if (activeStreamRef.current) {
-      activeStreamRef.current.getTracks().forEach(track => track.stop());
+      activeStreamRef.current.getTracks().forEach(track => {
+        track.onended = null;
+        track.stop();
+      });
       activeStreamRef.current = null;
     }
     if (videoRef.current && videoRef.current.srcObject) {
       const stream = videoRef.current.srcObject as MediaStream;
-      stream.getTracks().forEach(track => track.stop());
+      stream.getTracks().forEach(track => {
+        track.onended = null;
+        track.stop();
+      });
       videoRef.current.srcObject = null;
     }
     setStreamActive(false);
@@ -242,6 +454,8 @@ export const LessonPage: React.FC = () => {
       if (slotFeedbackTimerRef.current !== null) {
         window.clearTimeout(slotFeedbackTimerRef.current);
       }
+      juiceTimersRef.current.forEach(window.clearTimeout);
+      juiceTimersRef.current = [];
     };
   }, []);
 
@@ -274,7 +488,10 @@ export const LessonPage: React.FC = () => {
     }
 
     if (activeStreamRef.current) {
-      activeStreamRef.current.getTracks().forEach(track => track.stop());
+      activeStreamRef.current.getTracks().forEach(track => {
+        track.onended = null;
+        track.stop();
+      });
       activeStreamRef.current = null;
     }
 
@@ -339,6 +556,19 @@ export const LessonPage: React.FC = () => {
         return;
       }
 
+      stream.getVideoTracks().forEach(track => {
+        track.onended = () => {
+          if (sessionId !== webcamSessionRef.current) return;
+          stopWebcam();
+          setCameraError(
+            t(
+              'Koneksi kamera terputus. Pastikan kamera terhubung lalu coba lagi.',
+              'Camera stream ended unexpectedly. Check your camera connection and retry.'
+            )
+          );
+        };
+      });
+
       activeStreamRef.current = stream;
       setStreamActive(true);
       setCameraLoading(false);
@@ -385,6 +615,9 @@ export const LessonPage: React.FC = () => {
     setQuizChecked(false);
     setIsAnswerCorrect(false);
     setTargetConfidence(0);
+    setHandDetected(false);
+    setConfirmationProgress({ count: 0, required: DEFAULT_CONFIRMATION_FRAMES });
+    confirmationRef.current = createSignConfirmationState();
     setInferenceError(null);
     setDetectionSuccess(false);
     setSlotFeedback(null);
@@ -395,8 +628,12 @@ export const LessonPage: React.FC = () => {
 
     if (currentStep?.type === 'chained-camera' && currentStep.sentence) {
       updateChainedState(createChainedCameraState(currentStep.sentence.signs));
+      confirmationRef.current = createSignConfirmationState(currentStep.sentence.signs[0] ?? '');
     } else {
       updateChainedState(null);
+      if (currentStep?.type === 'camera') {
+        confirmationRef.current = createSignConfirmationState(currentStep.sign.roboflowClass);
+      }
     }
 
     if (currentStep?.type === 'camera' || currentStep?.type === 'chained-camera') {
@@ -411,6 +648,17 @@ export const LessonPage: React.FC = () => {
   // Keyboard shortcut listener for Quiz options (1, 2, 3, 4) and Enter to check/advance
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (isCompletedModalOpen) return;
+
+      if (comboSpotlight) {
+        if (e.key === 'Enter' || e.key === 'Escape' || e.key === ' ') {
+          e.preventDefault();
+          playSfx('click');
+          setComboSpotlight(null);
+        }
+        return;
+      }
+
       if (currentStep?.type === 'quiz' && !quizChecked && currentStep.options) {
         if (['1', '2', '3', '4'].includes(e.key)) {
           const index = parseInt(e.key, 10) - 1;
@@ -447,50 +695,72 @@ export const LessonPage: React.FC = () => {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [currentStep, quizChecked, isAnswerCorrect, selectedOption, selectedWordIndices, detectionSuccess]);
+  }, [currentStep, quizChecked, isAnswerCorrect, selectedOption, selectedWordIndices, detectionSuccess, isCompletedModalOpen, comboSpotlight]);
 
   // Apply detection predictions to UI state for single-sign camera or chained-camera
-  const applyDetectionResponse = (preds: RoboflowPrediction[]) => {
-    if (!currentStep) return;
+  const applyDetectionResponse = (preds: RoboflowPrediction[], handOk: boolean): boolean => {
+    if (!currentStep) return false;
     setInferenceError(null);
+    setHandDetected(handOk);
 
     if (currentStep.type === 'chained-camera') {
       const prevState = chainedStateRef.current;
-      if (!prevState || prevState.completed) return;
+      if (!prevState || prevState.completed) return true;
 
       const expectedSign = prevState.expectedSigns[prevState.activeSlotIndex];
-      const targetMatch = findMatchingPrediction(preds, expectedSign);
-      setTargetConfidence(targetMatch ? targetMatch.confidence : 0);
+      const confirm = stepSignConfirmation(confirmationRef.current, {
+        targetClass: expectedSign,
+        predictions: preds,
+        threshold: TARGET_CONFIDENCE_THRESHOLD,
+        handDetected: handOk,
+      });
+      confirmationRef.current = confirm.state;
+      setTargetConfidence(confirm.frameConfidence);
+      setConfirmationProgress({ count: confirm.matchCount, required: confirm.requiredFrames });
 
-      const { state: nextState, advanced, matchedSign } = advanceChainedCamera(
-        prevState,
-        preds,
-        TARGET_CONFIDENCE_THRESHOLD
-      );
+      if (confirm.confirmed) {
+        const { state: nextState, advanced, matchedSign } = advanceChainedCamera(
+          prevState,
+          preds,
+          TARGET_CONFIDENCE_THRESHOLD
+        );
 
-      if (advanced) {
-        updateChainedState(nextState);
-        if (nextState.completed) {
-          setTargetConfidence(1);
-          setDetectionSuccess(true);
-          playSfx('cameraSuccess');
-          stopWebcam();
-        } else {
+        if (advanced) {
+          updateChainedState(nextState);
+          const nextExpected = nextState.expectedSigns[nextState.activeSlotIndex] ?? '';
+          confirmationRef.current = createSignConfirmationState(nextExpected);
+          setConfirmationProgress({ count: 0, required: DEFAULT_CONFIRMATION_FRAMES });
+          if (nextState.completed) {
+            setTargetConfidence(1);
+            setDetectionSuccess(true);
+            triggerCorrectJuice('cameraSuccess', getCharacterForSign(currentStep.sign));
+            stopWebcam();
+            return true;
+          }
           triggerSlotFeedback(matchedSign || expectedSign);
           setTargetConfidence(0);
         }
       }
-      return;
+      return false;
     }
 
     const targetClass = currentStep.sign.roboflowClass;
-    const targetMatch = findMatchingPrediction(preds, targetClass);
-    setTargetConfidence(targetMatch ? targetMatch.confidence : 0);
+    const confirm = stepSignConfirmation(confirmationRef.current, {
+      targetClass,
+      predictions: preds,
+      threshold: TARGET_CONFIDENCE_THRESHOLD,
+      handDetected: handOk,
+    });
+    confirmationRef.current = confirm.state;
+    setTargetConfidence(confirm.frameConfidence);
+    setConfirmationProgress({ count: confirm.matchCount, required: confirm.requiredFrames });
 
-    if (targetMatch && targetMatch.confidence >= TARGET_CONFIDENCE_THRESHOLD) {
+    if (confirm.confirmed) {
       setDetectionSuccess(true);
-      playSfx('cameraSuccess');
+      triggerCorrectJuice('cameraSuccess', getCharacterForSign(currentStep.sign));
+      return true;
     }
+    return false;
   };
 
   // Preload active category model in background
@@ -528,8 +798,11 @@ export const LessonPage: React.FC = () => {
       }
 
       const isChained = currentStep.type === 'chained-camera';
+      const slotIndexForFrame = isChained ? chainedStateRef.current?.activeSlotIndex : undefined;
       const targetSignForFrame = isChained
-        ? chainedStateRef.current?.expectedSigns[chainedStateRef.current.activeSlotIndex]
+        ? (slotIndexForFrame !== undefined
+            ? chainedStateRef.current?.expectedSigns[slotIndexForFrame]
+            : undefined)
         : currentStep.sign.roboflowClass;
 
       if (!targetSignForFrame) {
@@ -548,21 +821,21 @@ export const LessonPage: React.FC = () => {
         if (cancelled) return;
 
         const preds = Array.isArray(result.predictions) ? result.predictions : [];
-        applyDetectionResponse(preds);
+        const handOk = result.handDetected !== false && (result.handDetected === true || preds.length > 0);
+        const stepCompleted = applyDetectionResponse(preds, handOk);
 
         if (isChained) {
           const latest = chainedStateRef.current;
-          if (!latest || latest.completed) {
+          if (!latest || latest.completed || stepCompleted) {
             return;
           }
-          const movedSlot = latest.expectedSigns[latest.activeSlotIndex] !== targetSignForFrame;
-          timerId = window.setTimeout(scanFrame, movedSlot ? 450 : 35);
+          const movedSlot = latest.activeSlotIndex !== slotIndexForFrame;
+          timerId = window.setTimeout(scanFrame, movedSlot ? 450 : 25);
         } else {
-          const targetMatch = findMatchingPrediction(preds, currentStep.sign.roboflowClass);
-          if (targetMatch && targetMatch.confidence >= TARGET_CONFIDENCE_THRESHOLD) {
+          if (stepCompleted) {
             return;
           }
-          timerId = window.setTimeout(scanFrame, 35);
+          timerId = window.setTimeout(scanFrame, 25);
         }
       } catch (err) {
         if (cancelled || (err instanceof Error && err.name === 'AbortError')) {
@@ -588,9 +861,33 @@ export const LessonPage: React.FC = () => {
 
   // Advance to next step or complete lesson / character practice
   const handleNextStep = () => {
+    setComboSpotlight(null);
+    setBrokenComboNotice(null);
+
     if (currentStepIndex + 1 < steps.length) {
       playSfx('step');
       const nextStep = steps[currentStepIndex + 1];
+      setSelectedOption(null);
+      setSelectedWordIndices([]);
+      setQuizChecked(false);
+      setIsAnswerCorrect(false);
+      setTargetConfidence(0);
+      setHandDetected(false);
+      setConfirmationProgress({ count: 0, required: DEFAULT_CONFIRMATION_FRAMES });
+      confirmationRef.current = createSignConfirmationState(
+        nextStep?.type === 'chained-camera' && nextStep.sentence
+          ? (nextStep.sentence.signs[0] ?? '')
+          : nextStep?.type === 'camera'
+          ? nextStep.sign.roboflowClass
+          : ''
+      );
+      setInferenceError(null);
+      setDetectionSuccess(false);
+      updateChainedState(
+        nextStep?.type === 'chained-camera' && nextStep.sentence
+          ? createChainedCameraState(nextStep.sentence.signs)
+          : null
+      );
       if (nextStep && (nextStep.type === 'camera' || nextStep.type === 'chained-camera')) {
         void startWebcam(false);
       }
@@ -598,6 +895,7 @@ export const LessonPage: React.FC = () => {
     } else {
       stopWebcam();
       playSfx('complete');
+      const statsSnapshot = { ...sessionStatsRef.current };
       if (isCharacterPractice) {
         const practicedClasses = Array.from(new Set(steps.map(s => s.sign.roboflowClass)));
         const beforeMasteries = practicedClasses.map(cls => getCharacterMastery(cls));
@@ -612,25 +910,27 @@ export const LessonPage: React.FC = () => {
         const averageMastery =
           practicedClasses.length > 0 ? Math.round(totalAfter / practicedClasses.length) : 0;
 
-        recordCharacterPractice(practicedClasses);
+        const summary = completePracticeSession(practicedClasses, statsSnapshot);
+        setEarnedSummary(summary);
         setPracticedCharacterClasses(practicedClasses);
         setCharacterMasterySummary({ averageMastery, averageDelta });
       } else if (levelId) {
-        const summary = completeLevel(levelId);
+        const summary = completeLevel(levelId, statsSnapshot);
         setEarnedSummary(summary);
       }
       setIsCompletedModalOpen(true);
-      try {
-        confetti({
-          particleCount: 80,
-          spread: 70,
-          origin: { y: 0.6 },
-          colors: ['#1A8CFF', '#3B5BDB', '#FFC800', '#12B886'],
-        });
-      } catch {
-        // Fallback
-      }
+      fireConfetti({
+        particleCount: 85,
+        spread: 72,
+        origin: { y: 0.6 },
+        colors: ['#1A8CFF', '#3B5BDB', '#FFC800', '#12B886', '#FF9600'],
+      });
     }
+  };
+
+  const handleSkipGradedStep = () => {
+    sessionStatsRef.current.skippedCount += 1;
+    handleNextStep();
   };
 
   const handleCheckQuiz = () => {
@@ -639,7 +939,11 @@ export const LessonPage: React.FC = () => {
     const isCorrect = selectedOption === correctWord;
     setIsAnswerCorrect(isCorrect);
     setQuizChecked(true);
-    playSfx(isCorrect ? 'correct' : 'wrong');
+    if (isCorrect) {
+      triggerCorrectJuice('correct', getCharacterForSign(currentStep.sign));
+    } else {
+      triggerWrongJuice();
+    }
   };
 
   const handleCheckWordBank = () => {
@@ -650,13 +954,18 @@ export const LessonPage: React.FC = () => {
     const isCorrect = gradeWordBankSelection(selectedSigns, currentStep.sentence.signs);
     setIsAnswerCorrect(isCorrect);
     setQuizChecked(true);
-    playSfx(isCorrect ? 'correct' : 'wrong');
+    if (isCorrect) {
+      triggerCorrectJuice('correct', getCharacterForSign(currentStep.sign));
+    } else {
+      triggerWrongJuice();
+    }
   };
 
   const handleRetryWordBank = () => {
     setSelectedWordIndices([]);
     setQuizChecked(false);
     setIsAnswerCorrect(false);
+    setBrokenComboNotice(null);
   };
 
   if ((!isCharacterPractice && !levelInfo) || steps.length === 0) {
@@ -679,11 +988,16 @@ export const LessonPage: React.FC = () => {
   }
 
   const progressPercent = Math.round(((currentStepIndex + 1) / steps.length) * 100);
+  const isComboWarm = currentCombo >= 3 && currentCombo < 5;
+  const isComboBlazing = currentCombo >= 5;
+  const completionMascot: 'rafael' | 'kana' = currentStep
+    ? getCharacterForSign(currentStep.sign)
+    : 'rafael';
 
   return (
-    <div className="h-screen flex flex-col justify-between bg-white dark:bg-[#0F172A] overflow-hidden select-none transition-colors duration-200">
+    <div className="h-screen flex flex-col justify-between bg-white dark:bg-[#0F172A] overflow-hidden select-none transition-colors duration-200 relative">
       {/* 1. TOP PROGRESS BAR HEADER (max-w-4xl mx-auto) */}
-      <header className="max-w-4xl w-full mx-auto px-6 pt-6 sm:pt-8 flex items-center gap-4 shrink-0">
+      <header className="max-w-4xl w-full mx-auto px-6 pt-6 sm:pt-8 flex items-center gap-3 sm:gap-4 shrink-0 relative z-20">
         <button
           type="button"
           onClick={() => {
@@ -697,16 +1011,69 @@ export const LessonPage: React.FC = () => {
           <X size={26} weight="bold" />
         </button>
 
-        {/* Thick BisiGo Blue Progress Bar with White Gloss Highlight */}
-        <div className="flex-1 h-4 bg-[#E2E8F0] dark:bg-[#1E293B] rounded-full overflow-hidden p-0.5 relative">
+        {/* Dynamic Combo-Heated Progress Bar */}
+        <div
+          className={`flex-1 h-4 bg-[#E2E8F0] dark:bg-[#1E293B] rounded-full overflow-hidden p-0.5 relative transition-shadow duration-300 ${
+            isComboBlazing
+              ? 'ring-2 ring-[#FF9600]/45 shadow-[0_0_16px_rgba(255,150,0,0.45)]'
+              : isComboWarm
+              ? 'ring-2 ring-[#FFC800]/35 shadow-[0_0_12px_rgba(255,200,0,0.35)]'
+              : ''
+          }`}
+        >
           <div
-            className="bg-[#1A8CFF] h-full rounded-full transition-all duration-500 ease-out relative"
+            className={`h-full rounded-full transition-all duration-500 ease-out relative overflow-hidden ${
+              isComboBlazing
+                ? 'bg-gradient-to-r from-[#FF9600] via-[#FFC800] to-[#FF6B00]'
+                : isComboWarm
+                ? 'bg-gradient-to-r from-[#1A8CFF] via-[#38BDF8] to-[#FFC800]'
+                : 'bg-[#1A8CFF]'
+            }`}
             style={{ width: `${progressPercent}%` }}
           >
             {/* White shine highlight bar */}
             <div className="h-1.5 bg-white/30 rounded-full mx-2 mt-0.5" />
+            {(isComboWarm || isComboBlazing) && (
+              <div className="pointer-events-none absolute inset-y-0 w-12 bg-gradient-to-r from-transparent via-white/45 to-transparent animate-progress-shimmer" />
+            )}
           </div>
         </div>
+
+        {/* Live Combo Pill with Squash-and-Stretch Pop */}
+        <AnimatePresence mode="popLayout">
+          {currentCombo >= 1 && (
+            <motion.div
+              key={`combo-${currentCombo}`}
+              data-testid="lesson-combo-badge"
+              initial={{ scale: 0.72, y: 2 }}
+              animate={{ scale: 1, y: 0 }}
+              exit={{ scale: 0.7, opacity: 0 }}
+              transition={{ type: 'spring', stiffness: 560, damping: 18 }}
+              title={t(`Rekor kombo terbaik: ${bestCombo}x`, `All-time best combo: ${bestCombo}x`)}
+              aria-label={t(`Kombo ${currentCombo} kali berturut-turut`, `${currentCombo}x answer combo`)}
+              className={`px-2.5 py-1 rounded-xl border-2 font-black text-xs sm:text-sm flex items-center gap-1 shrink-0 ${
+                isComboBlazing
+                  ? 'bg-[#FFF3E0] dark:bg-[#FF9600]/20 border-[#FF9600] text-[#E65100] dark:text-[#FFB74D] shadow-[0_2px_0_#CC7800]'
+                  : isComboWarm
+                  ? 'bg-[#FFF8DB] dark:bg-[#FFC800]/20 border-[#FFC800] text-[#9A5B00] dark:text-[#FFD43B] shadow-[0_2px_0_#E5B400]'
+                  : 'bg-[#E6F3FF] dark:bg-[#1A8CFF]/15 border-[#1A8CFF] text-[#0066CC] dark:text-[#60B2FF]'
+              }`}
+            >
+              <Flame
+                size={16}
+                weight="fill"
+                className={
+                  isComboBlazing
+                    ? 'text-[#FF6B00]'
+                    : isComboWarm
+                    ? 'text-[#FF9600]'
+                    : 'text-[#1A8CFF]'
+                }
+              />
+              <span>{currentCombo}x</span>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         <button
           type="button"
@@ -718,12 +1085,166 @@ export const LessonPage: React.FC = () => {
         </button>
 
         <ThemeToggle compact />
+
+        {/* Transient Floating Feedback Pop (+Combo / +Bonus XP) */}
+        <AnimatePresence>
+          {floatingPop && (
+            <motion.div
+              key={floatingPop.id}
+              initial={{ opacity: 0, y: 12, scale: 0.78 }}
+              animate={{ opacity: 1, y: -6, scale: 1.04 }}
+              exit={{ opacity: 0, y: -26, scale: 0.94 }}
+              transition={{ type: 'spring', stiffness: 460, damping: 24 }}
+              className={`pointer-events-none absolute -bottom-8 left-1/2 -translate-x-1/2 px-3.5 py-1 rounded-full font-black text-xs tracking-wide border-2 shadow-md whitespace-nowrap ${
+                floatingPop.tone === 'fire'
+                  ? 'bg-[#FF9600] border-[#CC7800] text-white'
+                  : floatingPop.tone === 'gold'
+                  ? 'bg-[#FFC800] border-[#E5B400] text-[#1E293B]'
+                  : 'bg-[#12B886] border-[#0CA678] text-white'
+              }`}
+            >
+              {floatingPop.text}
+            </motion.div>
+          )}
+        </AnimatePresence>
       </header>
+
+      {/* Non-blocking 3x Mascot Cheer Toast */}
+      <AnimatePresence>
+        {comboToast && !comboSpotlight && (
+          <motion.div
+            key={`toast-${comboToast.milestone.combo}-${comboToast.bounceKey}`}
+            data-testid="mascot-combo-toast"
+            initial={{ opacity: 0, y: -16, scale: 0.9 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -12, scale: 0.92 }}
+            transition={{ type: 'spring', stiffness: 480, damping: 26 }}
+            className="pointer-events-none fixed top-20 left-1/2 -translate-x-1/2 z-30 w-[calc(100%-2rem)] max-w-sm"
+          >
+            <div className="bg-white dark:bg-[#1E293B] border-2 border-[#FFC800] shadow-[0_6px_0_#E5B400] rounded-2xl px-4 py-2.5 flex items-center gap-3">
+              <Mascot
+                directions={
+                  comboToast.character === 'rafael'
+                    ? '/mascots/rafael-directions.webp'
+                    : '/mascots/kana-directions.webp'
+                }
+                reactions={
+                  comboToast.character === 'rafael'
+                    ? '/mascots/rafael-reactions.webp'
+                    : '/mascots/kana-reactions.webp'
+                }
+                size={64}
+                label={comboToast.character === 'rafael' ? 'Rafael' : 'Kana'}
+                forcedReaction={comboToast.milestone.reaction}
+                bounceKey={comboToast.bounceKey}
+              />
+              <div className="min-w-0">
+                <span className="inline-flex items-center gap-1 text-[11px] font-black uppercase tracking-wider text-[#B58100] dark:text-[#FFD43B]">
+                  <Sparkle size={13} weight="fill" />
+                  {language === 'en' ? comboToast.milestone.titleEn : comboToast.milestone.titleId}
+                </span>
+                <p className="text-xs font-extrabold text-[#1E293B] dark:text-[#F8FAFC] leading-snug mt-0.5">
+                  {language === 'en' ? comboToast.milestone.subtitleEn : comboToast.milestone.subtitleId}
+                </p>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Duolingo-Style 5x / 10x+ Mascot Celebration Spotlight */}
+      <AnimatePresence>
+        {comboSpotlight && (
+          <motion.div
+            key={`spotlight-${comboSpotlight.milestone.combo}`}
+            data-testid="mascot-combo-spotlight"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.16 }}
+            onClick={() => {
+              playSfx('click');
+              setComboSpotlight(null);
+            }}
+            className="fixed inset-0 z-40 flex items-center justify-center p-4 bg-black/45 dark:bg-black/65 backdrop-blur-[2px]"
+            role="status"
+            aria-live="polite"
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.78, y: 24 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.9, y: 12 }}
+              transition={{ type: 'spring', stiffness: 460, damping: 24 }}
+              onClick={e => e.stopPropagation()}
+              className="w-full max-w-sm bg-white dark:bg-[#1E293B] rounded-3xl border-4 border-[#FF9600] shadow-[0_10px_0_#CC7800] p-6 text-center space-y-4"
+            >
+              <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#FFF3E0] dark:bg-[#FF9600]/20 border-2 border-[#FF9600] text-[#E65100] dark:text-[#FFB74D] font-black text-xs uppercase tracking-wider">
+                <Flame size={16} weight="fill" className="text-[#FF6B00]" />
+                <span>
+                  {comboSpotlight.milestone.combo}x {t('BERUNTUN!', 'IN A ROW!')}
+                </span>
+              </div>
+
+              <div className="relative flex justify-center py-1">
+                <div className="absolute inset-0 m-auto w-36 h-36 rounded-full bg-gradient-to-tr from-[#FFC800]/25 via-[#FF9600]/20 to-[#1A8CFF]/20 blur-md pointer-events-none" />
+                <Mascot
+                  directions={
+                    comboSpotlight.character === 'rafael'
+                      ? '/mascots/rafael-directions.webp'
+                      : '/mascots/kana-directions.webp'
+                  }
+                  reactions={
+                    comboSpotlight.character === 'rafael'
+                      ? '/mascots/rafael-reactions.webp'
+                      : '/mascots/kana-reactions.webp'
+                  }
+                  size={148}
+                  label={comboSpotlight.character === 'rafael' ? 'Rafael' : 'Kana'}
+                  forcedReaction={comboSpotlight.milestone.reaction}
+                  bounceKey={comboSpotlight.bounceKey}
+                />
+              </div>
+
+              {/* Speech Bubble from Mascot */}
+              <div className="relative bg-[#FFF8DB] dark:bg-[#162032] border-2 border-[#FFC800] rounded-2xl p-4 space-y-1.5">
+                <div className="absolute -top-2.5 left-1/2 -translate-x-1/2 w-4 h-4 bg-[#FFF8DB] dark:bg-[#162032] border-t-2 border-l-2 border-[#FFC800] rotate-45" />
+                <h3 className="font-black text-2xl text-[#1E293B] dark:text-[#F8FAFC]">
+                  {language === 'en'
+                    ? comboSpotlight.milestone.titleEn
+                    : comboSpotlight.milestone.titleId}
+                </h3>
+                <p className="text-sm font-extrabold text-[#64748B] dark:text-[#94A3B8]">
+                  {language === 'en'
+                    ? comboSpotlight.milestone.subtitleEn
+                    : comboSpotlight.milestone.subtitleId}
+                </p>
+                {comboSpotlight.milestone.bonusXp > 0 && (
+                  <div className="pt-1">
+                    <span className="inline-flex items-center gap-1 px-3 py-1 rounded-xl bg-[#1A8CFF] text-white font-black text-xs shadow-[0_2px_0_#0066CC]">
+                      <Lightning size={14} weight="fill" />
+                      +{comboSpotlight.milestone.bonusXp} XP BONUS!
+                    </span>
+                  </div>
+                )}
+              </div>
+
+              <DuoButton
+                variant="gold"
+                size="md"
+                fullWidth
+                onClick={() => setComboSpotlight(null)}
+              >
+                {t('GAS LANJUT!', 'KEEP GOING!')}
+              </DuoButton>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* 2. CENTER INTERACTIVE STAGE (max-w-2xl mx-auto) */}
       <main className="flex-1 max-w-2xl w-full mx-auto px-6 py-4 flex flex-col overflow-y-auto">
         {currentStep && (
-          <div className="w-full my-auto">
+          <div className={`w-full my-auto ${shakeActive ? 'animate-shake' : ''}`}>
             {/* STAGE 1: SIGN STUDY INTRODUCTION */}
             {currentStep.type === 'study' && (
               <div className="space-y-6 text-center animate-fadeIn">
@@ -852,31 +1373,14 @@ export const LessonPage: React.FC = () => {
                   </h2>
                 </div>
 
-                {/* Sequential Demonstrator + Meaning Prompt */}
-                <div className="grid grid-cols-1 sm:grid-cols-5 gap-4 items-center">
-                  <div className="sm:col-span-3">
-                    <SentenceSignDemonstrator
-                      character={getCharacterForSign(currentStep.sign)}
-                      signs={currentStep.sentenceSigns ?? []}
-                      size="md"
-                      hideLabels={true}
-                    />
-                  </div>
-                  <div className="sm:col-span-2 p-4 rounded-2xl border-2 border-[#E2E8F0] dark:border-[#334155] bg-[#F8FAFC] dark:bg-[#1E293B] shadow-[0_4px_0_#CBD5E1] dark:shadow-[0_4px_0_#070B14] space-y-2 text-left">
-                    <span className="text-[11px] font-black uppercase text-[#94A3B8] dark:text-[#64748B] tracking-wider block">
-                      {t('ARTI KALIMAT', 'SENTENCE MEANING')}
-                    </span>
-                    <p className="text-lg font-black text-[#1E293B] dark:text-[#F8FAFC] leading-snug">
-                      “{language === 'en' ? currentStep.sentence.meaningEn : currentStep.sentence.meaningId}”
-                    </p>
-                    <p className="text-xs font-bold text-[#64748B] dark:text-[#94A3B8]">
-                      {t(
-                        `Terdiri dari ${currentStep.sentence.signs.length} isyarat berurutan.`,
-                        `Consists of ${currentStep.sentence.signs.length} signs in sequence.`
-                      )}
-                    </p>
-                  </div>
-                </div>
+                {/* Sequential Demonstrator */}
+                <SentenceSignDemonstrator
+                  character={getCharacterForSign(currentStep.sign)}
+                  signs={currentStep.sentenceSigns ?? []}
+                  size="md"
+                  hideLabels={true}
+                  className="max-w-md mx-auto w-full"
+                />
 
                 {/* Selected Answer Tray */}
                 <div className="space-y-1.5">
@@ -1018,7 +1522,7 @@ export const LessonPage: React.FC = () => {
                     {currentStep.type === 'chained-camera' && currentStep.sentence && (
                       <p className="text-xs font-extrabold text-[#64748B] dark:text-[#94A3B8] mt-0.5">
                         {t('Arti:', 'Meaning:')}{' '}
-                        “{language === 'en' ? currentStep.sentence.meaningEn : currentStep.sentence.meaningId}”
+                        "{language === 'en' ? currentStep.sentence.meaningEn : currentStep.sentence.meaningId}"
                       </p>
                     )}
                   </div>
@@ -1145,7 +1649,7 @@ export const LessonPage: React.FC = () => {
                   <div className="absolute bottom-3 right-3 w-6 h-6 border-b-4 border-r-4 border-white pointer-events-none z-10" />
 
                   {/* Permission Request / Activation Prompt Overlay */}
-                  {!streamActive && !cameraError && (
+                  {!streamActive && !cameraError && !detectionSuccess && (
                     <div className="relative z-20 text-center p-5 text-white space-y-3 max-w-xs bg-black/45 backdrop-blur-sm rounded-2xl">
                       {cameraLoading && (
                         <div className="w-9 h-9 border-4 border-white/30 border-t-[#1A8CFF] rounded-full animate-spin mx-auto" />
@@ -1175,7 +1679,7 @@ export const LessonPage: React.FC = () => {
                   )}
 
                   {/* Permission/Error State */}
-                  {cameraError && (
+                  {cameraError && !detectionSuccess && (
                     <div className="relative z-20 text-center p-5 text-white space-y-3 max-w-xs bg-black/50 backdrop-blur-sm rounded-2xl">
                       <CameraSlash size={34} weight="bold" className="mx-auto text-[#FF4B4B]" />
                       <p className="text-xs font-bold text-[#FFDFE0] leading-relaxed">
@@ -1200,7 +1704,7 @@ export const LessonPage: React.FC = () => {
                       className={`w-2.5 h-2.5 rounded-full shrink-0 ${
                         detectionSuccess
                           ? 'bg-[#12B886]'
-                          : targetConfidence >= 0.22
+                          : handDetected && (confirmationProgress.count > 0 || targetConfidence >= 0.45)
                           ? 'bg-[#FFC800] animate-pulse'
                           : streamActive
                           ? 'bg-[#1A8CFF] animate-pulse'
@@ -1210,8 +1714,10 @@ export const LessonPage: React.FC = () => {
                     <span className="truncate">
                       {detectionSuccess
                         ? t('Gerakan Sesuai! ✓', 'Sign Matched! ✓')
-                        : targetConfidence >= 0.22
+                        : handDetected && (confirmationProgress.count > 0 || targetConfidence >= 0.45)
                         ? t('Pertahankan posisi tangan...', 'Hold your hand position...')
+                        : streamActive && !handDetected
+                        ? t('Tunjukkan tangan di depan kamera', 'Show your hand in front of the camera')
                         : streamActive
                         ? t('Peragakan isyarat di depan kamera', 'Perform the sign in front of the camera')
                         : t('Menyiapkan kamera...', 'Preparing camera...')}
@@ -1221,9 +1727,16 @@ export const LessonPage: React.FC = () => {
 
                 {/* Target Match Progress Bar */}
                 {(() => {
+                  const confirmRatio =
+                    confirmationProgress.required > 0
+                      ? confirmationProgress.count / confirmationProgress.required
+                      : 0;
+                  const confRatio = Math.min(1, targetConfidence / TARGET_CONFIDENCE_THRESHOLD);
                   const matchProgress = detectionSuccess
                     ? 100
-                    : Math.min(95, Math.round((targetConfidence / TARGET_CONFIDENCE_THRESHOLD) * 100));
+                    : !handDetected
+                    ? 0
+                    : Math.min(95, Math.round((confirmRatio * 0.65 + confRatio * 0.35) * 95));
                   return (
                     <div className="max-w-md mx-auto space-y-1">
                       <div className="flex justify-between text-xs font-black text-[#64748B] dark:text-[#94A3B8]">
@@ -1302,10 +1815,18 @@ export const LessonPage: React.FC = () => {
           {currentStep?.type === 'quiz' && (
             <>
               {quizChecked ? (
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between w-full gap-4">
+                <motion.div
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ type: 'spring', stiffness: 460, damping: 28 }}
+                  className="flex flex-col sm:flex-row sm:items-center justify-between w-full gap-4"
+                >
                   {/* Feedback Message */}
                   <div className="flex items-center gap-4">
-                    <div
+                    <motion.div
+                      initial={{ scale: 0.65 }}
+                      animate={{ scale: 1 }}
+                      transition={{ type: 'spring', stiffness: 520, damping: 20 }}
                       className={`w-14 h-14 rounded-full flex items-center justify-center shrink-0 ${
                         isAnswerCorrect
                           ? 'bg-white dark:bg-[#0F172A] text-[#12B886] dark:text-[#38D9A9] shadow-[0_2px_0_#0CA678]'
@@ -1317,22 +1838,42 @@ export const LessonPage: React.FC = () => {
                       ) : (
                         <X size={32} weight="bold" />
                       )}
-                    </div>
+                    </motion.div>
                     <div>
-                      <h4
-                        className={`text-2xl font-black ${
-                          isAnswerCorrect
-                            ? 'text-[#0CA678] dark:text-[#38D9A9]'
-                            : 'text-[#EA2B2B] dark:text-[#FF8787]'
-                        }`}
-                      >
-                        {isAnswerCorrect
-                          ? t('Luar biasa!', 'Amazing!')
-                          : t('Jawaban yang benar:', 'Correct answer:')}
-                      </h4>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <h4
+                          className={`text-2xl font-black ${
+                            isAnswerCorrect
+                              ? 'text-[#0CA678] dark:text-[#38D9A9]'
+                              : 'text-[#EA2B2B] dark:text-[#FF8787]'
+                          }`}
+                        >
+                          {isAnswerCorrect
+                            ? currentCombo >= 5
+                              ? t('On fire!', 'On fire!')
+                              : currentCombo >= 3
+                              ? t('Mantap terus!', 'Unstoppable!')
+                              : t('Luar biasa!', 'Amazing!')
+                            : t('Jawaban yang benar:', 'Correct answer:')}
+                        </h4>
+                        {isAnswerCorrect && currentCombo >= 2 && (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#FF9600] text-white text-xs font-black shadow-[0_2px_0_#CC7800]">
+                            <Flame size={13} weight="fill" />
+                            {currentCombo}x {t('KOMBO', 'COMBO')}
+                          </span>
+                        )}
+                      </div>
                       {!isAnswerCorrect && currentStep.correctOptionIndex !== undefined && (
                         <p className="text-sm font-black text-[#EA2B2B] dark:text-[#FF8787] mt-0.5">
                           {currentStep.options?.[currentStep.correctOptionIndex]}
+                        </p>
+                      )}
+                      {!isAnswerCorrect && brokenComboNotice && (
+                        <p className="text-xs font-extrabold text-[#B91C1C] dark:text-[#FCA5A5] mt-0.5">
+                          {t(
+                            `Kombo ${brokenComboNotice}x terputus — ayo bangun lagi!`,
+                            `${brokenComboNotice}x combo broken — build it right back!`
+                          )}
                         </p>
                       )}
                     </div>
@@ -1347,13 +1888,13 @@ export const LessonPage: React.FC = () => {
                   >
                     {t('LANJUTKAN', 'CONTINUE')}
                   </DuoButton>
-                </div>
+                </motion.div>
               ) : (
                 <div className="flex items-center justify-between w-full">
                   <DuoButton
                     variant="white"
                     size="lg"
-                    onClick={handleNextStep}
+                    onClick={handleSkipGradedStep}
                   >
                     {t('LEWATI', 'SKIP')}
                   </DuoButton>
@@ -1376,9 +1917,17 @@ export const LessonPage: React.FC = () => {
           {currentStep?.type === 'word-bank' && (
             <>
               {quizChecked ? (
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between w-full gap-4">
+                <motion.div
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ type: 'spring', stiffness: 460, damping: 28 }}
+                  className="flex flex-col sm:flex-row sm:items-center justify-between w-full gap-4"
+                >
                   <div className="flex items-center gap-4">
-                    <div
+                    <motion.div
+                      initial={{ scale: 0.65 }}
+                      animate={{ scale: 1 }}
+                      transition={{ type: 'spring', stiffness: 520, damping: 20 }}
                       className={`w-14 h-14 rounded-full flex items-center justify-center shrink-0 ${
                         isAnswerCorrect
                           ? 'bg-white dark:bg-[#0F172A] text-[#12B886] dark:text-[#38D9A9] shadow-[0_2px_0_#0CA678]'
@@ -1390,25 +1939,41 @@ export const LessonPage: React.FC = () => {
                       ) : (
                         <X size={32} weight="bold" />
                       )}
-                    </div>
+                    </motion.div>
                     <div>
-                      <h4
-                        className={`text-xl sm:text-2xl font-black ${
-                          isAnswerCorrect
-                            ? 'text-[#0CA678] dark:text-[#38D9A9]'
-                            : 'text-[#EA2B2B] dark:text-[#FF8787]'
-                        }`}
-                      >
-                        {isAnswerCorrect
-                          ? t('Urutan tepat!', 'Correct sequence!')
-                          : t('Urutan belum tepat. Jawaban benar:', 'Incorrect order. Correct answer:')}
-                      </h4>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <h4
+                          className={`text-xl sm:text-2xl font-black ${
+                            isAnswerCorrect
+                              ? 'text-[#0CA678] dark:text-[#38D9A9]'
+                              : 'text-[#EA2B2B] dark:text-[#FF8787]'
+                          }`}
+                        >
+                          {isAnswerCorrect
+                            ? t('Urutan tepat!', 'Correct sequence!')
+                            : t('Urutan belum tepat. Jawaban benar:', 'Incorrect order. Correct answer:')}
+                        </h4>
+                        {isAnswerCorrect && currentCombo >= 2 && (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#FF9600] text-white text-xs font-black shadow-[0_2px_0_#CC7800]">
+                            <Flame size={13} weight="fill" />
+                            {currentCombo}x {t('KOMBO', 'COMBO')}
+                          </span>
+                        )}
+                      </div>
                       {!isAnswerCorrect && currentStep.sentence && (
                         <p
                           data-testid="word-bank-expected-answer"
                           className="text-sm font-black text-[#EA2B2B] dark:text-[#FF8787] mt-0.5"
                         >
                           {currentStep.sentence.signs.join(' + ')}
+                        </p>
+                      )}
+                      {!isAnswerCorrect && brokenComboNotice && (
+                        <p className="text-xs font-extrabold text-[#B91C1C] dark:text-[#FCA5A5] mt-0.5">
+                          {t(
+                            `Kombo ${brokenComboNotice}x terputus — ayo bangun lagi!`,
+                            `${brokenComboNotice}x combo broken — build it right back!`
+                          )}
                         </p>
                       )}
                     </div>
@@ -1435,13 +2000,13 @@ export const LessonPage: React.FC = () => {
                       {t('LANJUTKAN', 'CONTINUE')}
                     </DuoButton>
                   </div>
-                </div>
+                </motion.div>
               ) : (
                 <div className="flex items-center justify-between w-full">
                   <DuoButton
                     variant="white"
                     size="lg"
-                    onClick={handleNextStep}
+                    onClick={handleSkipGradedStep}
                   >
                     {t('LEWATI', 'SKIP')}
                   </DuoButton>
@@ -1464,7 +2029,12 @@ export const LessonPage: React.FC = () => {
           {(currentStep?.type === 'camera' || currentStep?.type === 'chained-camera') && (
             <div className="flex items-center justify-between w-full gap-4">
               {detectionSuccess ? (
-                <div className="flex items-center gap-3">
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.9 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ type: 'spring', stiffness: 460, damping: 24 }}
+                  className="flex items-center gap-3 flex-wrap"
+                >
                   <div className="w-10 h-10 rounded-full bg-[#12B886] text-white flex items-center justify-center font-black shrink-0">
                     <Check size={22} weight="bold" />
                   </div>
@@ -1473,7 +2043,13 @@ export const LessonPage: React.FC = () => {
                       ? t('Kalimat Selesai!', 'Sentence Completed!')
                       : t('Gerakan Sesuai!', 'Gesture Matched!')}
                   </span>
-                </div>
+                  {currentCombo >= 2 && (
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#FF9600] text-white text-xs font-black shadow-[0_2px_0_#CC7800]">
+                      <Flame size={13} weight="fill" />
+                      {currentCombo}x
+                    </span>
+                  )}
+                </motion.div>
               ) : (
                 <p className="text-xs font-bold text-[#64748B] dark:text-[#94A3B8]">
                   {currentStep.type === 'chained-camera' && chainedState
@@ -1489,7 +2065,7 @@ export const LessonPage: React.FC = () => {
               )}
 
               <DuoButton
-                variant="blue"
+                variant={detectionSuccess ? 'mint' : 'blue'}
                 size="lg"
                 disabled={!detectionSuccess}
                 onClick={handleNextStep}
@@ -1506,95 +2082,192 @@ export const LessonPage: React.FC = () => {
       <Modal
         isOpen={isCompletedModalOpen}
         onClose={() => navigate(exitRoute)}
+        maxWidth="max-w-lg"
       >
-        <div className="text-center space-y-6 p-2 select-none">
-          <div className="w-20 h-20 rounded-full bg-[#FFF8DB] dark:bg-[#FFC800]/15 border-4 border-[#FFC800] shadow-[0_4px_0_#E5B400] flex items-center justify-center text-[#FFC800] mx-auto animate-bounce">
-            <HandPeace size={44} weight="fill" />
-          </div>
+        {(() => {
+          const levelInfoBar = getXpLevelInfo(barXp);
+          const finalLevelInfo = getXpLevelInfo(earnedSummary?.newXp ?? barXp);
+          return (
+            <div className="text-center space-y-5 p-1 select-none">
+              {/* Cheering Mascot Header */}
+              <div className="relative flex flex-col items-center">
+                {earnedSummary?.leveledUp && (
+                  <motion.div
+                    initial={{ scale: 0.7, opacity: 0, y: 8 }}
+                    animate={{ scale: 1, opacity: 1, y: 0 }}
+                    transition={{ delay: 0.35, type: 'spring', stiffness: 460, damping: 20 }}
+                    className="mb-1 inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#FFC800] text-[#1E293B] font-black text-xs uppercase tracking-wider shadow-[0_3px_0_#E5B400]"
+                  >
+                    <Crown size={15} weight="fill" />
+                    <span>
+                      {t(`NAIK LEVEL! Lv. ${earnedSummary.newLevel}`, `LEVEL UP! Lv. ${earnedSummary.newLevel}`)}
+                    </span>
+                  </motion.div>
+                )}
 
-          <div>
-            <h3 className="font-black text-3xl text-[#1E293B] dark:text-[#F8FAFC]">
-              {isCharacterPractice
-                ? t('Latihan Karakter Selesai!', 'Character Practice Complete!')
-                : t('Level Selesai!', 'Lesson Complete!')}
-            </h3>
-            <p className="text-sm font-extrabold text-[#64748B] dark:text-[#94A3B8] mt-1">
-              {isCharacterPractice
-                ? t(
-                    `Kamu menyelesaikan latihan ${characterCategory === 'abjad' ? 'Abjad' : 'Angka'}: ${practicedCharacterClasses.join(', ')}.`,
-                    `You practiced ${characterCategory === 'abjad' ? 'Alphabet' : 'Number'} signs: ${practicedCharacterClasses.join(', ')}.`
-                  )
-                : t(
-                    `Kamu menyelesaikan semua latihan di Level ${levelId}.`,
-                    `You practiced all signs in Level ${levelId}.`
+                <div className="relative flex items-center justify-center">
+                  <div className="absolute w-28 h-28 rounded-full bg-gradient-to-tr from-[#FFC800]/25 via-[#1A8CFF]/20 to-[#12B886]/25 blur-md pointer-events-none" />
+                  <Mascot
+                    directions={
+                      completionMascot === 'rafael'
+                        ? '/mascots/rafael-directions.webp'
+                        : '/mascots/kana-directions.webp'
+                    }
+                    reactions={
+                      completionMascot === 'rafael'
+                        ? '/mascots/rafael-reactions.webp'
+                        : '/mascots/kana-reactions.webp'
+                    }
+                    size={112}
+                    label={completionMascot === 'rafael' ? 'Rafael' : 'Kana'}
+                    forcedReaction={earnedSummary?.leveledUp ? 'heart' : 'delighted'}
+                    bounceKey={isCompletedModalOpen ? 1 : 0}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <h3 className="font-black text-3xl text-[#1E293B] dark:text-[#F8FAFC]">
+                  {isCharacterPractice
+                    ? t('Latihan Karakter Selesai!', 'Character Practice Complete!')
+                    : t('Level Selesai!', 'Lesson Complete!')}
+                </h3>
+                <p className="text-sm font-extrabold text-[#64748B] dark:text-[#94A3B8] mt-1">
+                  {earnedSummary?.isPerfect
+                    ? t(
+                        'Sempurna! Tanpa satu pun kesalahan di sesi ini!',
+                        'Flawless! Zero mistakes in this session!'
+                      )
+                    : isCharacterPractice
+                    ? t(
+                        `Kamu menyelesaikan latihan ${characterCategory === 'abjad' ? 'Abjad' : 'Angka'}: ${practicedCharacterClasses.join(', ')}.`,
+                        `You practiced ${characterCategory === 'abjad' ? 'Alphabet' : 'Number'} signs: ${practicedCharacterClasses.join(', ')}.`
+                      )
+                    : t(
+                        `Kamu menyelesaikan semua latihan di Level ${levelId}.`,
+                        `You practiced all signs in Level ${levelId}.`
+                      )}
+                </p>
+              </div>
+
+              {/* Reward Stat Cards (XP + Streak + optional Character Mastery) */}
+              <div className={`grid gap-3 ${isCharacterPractice ? 'grid-cols-3' : 'grid-cols-2'}`}>
+                {/* Animated XP Card */}
+                <div className="p-3.5 bg-white dark:bg-[#162032] rounded-2xl border-2 border-[#1A8CFF] shadow-[0_4px_0_#0066CC] text-center">
+                  <span className="text-[11px] font-black uppercase text-[#0066CC] dark:text-[#60B2FF] tracking-wider block">
+                    TOTAL XP
+                  </span>
+                  <div className="font-black text-2xl sm:text-3xl text-[#1A8CFF] dark:text-[#60B2FF] mt-1 flex items-center justify-center gap-1 tabular-nums">
+                    <Lightning size={22} weight="fill" />
+                    <span>+{displayedXp}</span>
+                  </div>
+                </div>
+
+                {/* Daily Streak Card */}
+                <div className="p-3.5 bg-white dark:bg-[#162032] rounded-2xl border-2 border-[#FF9600] shadow-[0_4px_0_#CC7800] text-center">
+                  <span className="text-[11px] font-black uppercase text-[#FF9600] tracking-wider block">
+                    STREAK
+                  </span>
+                  <div className="font-black text-2xl sm:text-3xl text-[#FF9600] mt-1 flex items-center justify-center gap-1">
+                    <Flame size={22} weight="fill" />
+                    <span>{earnedSummary?.streak ?? 1}</span>
+                  </div>
+                  <span className="text-[10px] font-black uppercase text-[#CC7800] dark:text-[#FFB74D] block mt-0.5">
+                    {earnedSummary?.streakIncremented
+                      ? t('+1 HARI!', '+1 DAY!')
+                      : t('AKTIF HARI INI', 'ACTIVE TODAY')}
+                  </span>
+                </div>
+
+                {isCharacterPractice && (
+                  <div className="p-3.5 bg-white dark:bg-[#162032] rounded-2xl border-2 border-[#FFC800] shadow-[0_4px_0_#E5B400] text-center">
+                    <span className="text-[11px] font-black uppercase text-[#B58100] dark:text-[#FFD43B] tracking-wider block">
+                      {t('KUASA', 'MASTERY')}
+                    </span>
+                    <div className="font-black text-2xl sm:text-3xl text-[#E5B400] dark:text-[#FFD43B] mt-1">
+                      {characterMasterySummary?.averageMastery ?? 0}%
+                    </div>
+                    <span className="text-[10px] font-black text-[#B58100] dark:text-[#FFD43B] block mt-0.5">
+                      {characterMasterySummary && characterMasterySummary.averageDelta > 0
+                        ? `+${characterMasterySummary.averageDelta}%`
+                        : t('Maksimal', 'Maxed')}
+                    </span>
+                  </div>
+                )}
+              </div>
+
+              {/* XP Breakdown Pills */}
+              {earnedSummary && (
+                <div className="flex flex-wrap items-center justify-center gap-1.5 text-[11px] font-black">
+                  <span className="px-2.5 py-1 rounded-xl bg-[#E6F3FF] dark:bg-[#1A8CFF]/15 text-[#0066CC] dark:text-[#60B2FF]">
+                    {t('Dasar', 'Base')} +{earnedSummary.baseXp}
+                  </span>
+                  {earnedSummary.comboBonus > 0 && (
+                    <span className="px-2.5 py-1 rounded-xl bg-[#FFF3E0] dark:bg-[#FF9600]/20 text-[#E65100] dark:text-[#FFB74D]">
+                      🔥 {t('Kombo', 'Combo')} +{earnedSummary.comboBonus}
+                    </span>
                   )}
-            </p>
-          </div>
-
-          {isCharacterPractice ? (
-            <div className="grid grid-cols-2 gap-4">
-              <div className="p-4 bg-white dark:bg-[#162032] rounded-2xl border-2 border-[#FFC800] shadow-[0_4px_0_#E5B400] text-center">
-                <span className="text-[11px] font-black uppercase text-[#B58100] dark:text-[#FFD43B] tracking-wider block">
-                  {t('PENGUASAAN', 'MASTERY')}
-                </span>
-                <div className="font-black text-3xl text-[#E5B400] dark:text-[#FFD43B] mt-1 flex items-center justify-center gap-1">
-                  <Sparkle size={24} weight="fill" />
-                  <span>{characterMasterySummary?.averageMastery ?? 0}%</span>
+                  {earnedSummary.perfectBonus > 0 && (
+                    <span className="px-2.5 py-1 rounded-xl bg-[#E6FCF5] dark:bg-[#0B2B23] text-[#0CA678] dark:text-[#38D9A9]">
+                      ✦ {t('Tanpa Salah', 'Flawless')} +{earnedSummary.perfectBonus}
+                    </span>
+                  )}
+                  {earnedSummary.streakBonus > 0 && (
+                    <span className="px-2.5 py-1 rounded-xl bg-[#FFF8DB] dark:bg-[#FFC800]/20 text-[#9A5B00] dark:text-[#FFD43B]">
+                      ⚡ {t('Bonus Streak', 'Streak Bonus')} +{earnedSummary.streakBonus}
+                    </span>
+                  )}
                 </div>
-                <span className="text-[11px] font-extrabold text-[#B58100] dark:text-[#FFD43B] block mt-0.5">
-                  {characterMasterySummary && characterMasterySummary.averageDelta > 0
-                    ? `+${characterMasterySummary.averageDelta}%`
-                    : t('Maksimal', 'Maxed')}
-                </span>
-              </div>
+              )}
 
-              <div className="p-4 bg-white dark:bg-[#162032] rounded-2xl border-2 border-[#12B886] shadow-[0_4px_0_#0CA678] text-center">
-                <span className="text-[11px] font-black uppercase text-[#0CA678] dark:text-[#38D9A9] tracking-wider block">
-                  {t('KARAKTER', 'SIGNS')}
-                </span>
-                <div className="font-black text-3xl text-[#12B886] dark:text-[#38D9A9] mt-1 flex items-center justify-center gap-1">
-                  <Check size={24} weight="bold" />
-                  <span>{practicedCharacterClasses.length}</span>
+              {/* Animated XP Rank & Level Progress Bar */}
+              {earnedSummary && (
+                <div className="p-3.5 rounded-2xl bg-[#F8FAFC] dark:bg-[#162032] border-2 border-[#E2E8F0] dark:border-[#334155] space-y-2 text-left">
+                  <div className="flex items-center justify-between text-xs font-black">
+                    <span className="text-[#1E293B] dark:text-[#F8FAFC] flex items-center gap-1.5">
+                      <Crown size={15} weight="fill" className="text-[#FFC800]" />
+                      Lv. {finalLevelInfo.level} ·{' '}
+                      {language === 'en' ? finalLevelInfo.titleEn : finalLevelInfo.titleId}
+                    </span>
+                    <span className="text-[#1A8CFF] dark:text-[#60B2FF]">
+                      {finalLevelInfo.xpToNext} XP {t(`ke Lv. ${finalLevelInfo.level + 1}`, `to Lv. ${finalLevelInfo.level + 1}`)}
+                    </span>
+                  </div>
+                  <div className="h-3 w-full bg-[#E2E8F0] dark:bg-[#0F172A] rounded-full overflow-hidden p-0.5">
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-[#1A8CFF] to-[#38D9A9] transition-all duration-700 ease-out"
+                      style={{ width: `${Math.max(4, levelInfoBar.progressPercent)}%` }}
+                    />
+                  </div>
+                  {earnedSummary.bestCombo >= 3 && (
+                    <div className="flex items-center justify-between text-[11px] font-extrabold text-[#64748B] dark:text-[#94A3B8]">
+                      <span>
+                        {t('Rekor Kombo Terbaik:', 'All-time Best Combo:')}{' '}
+                        <strong className="text-[#FF9600]">{earnedSummary.bestCombo}x</strong>
+                      </span>
+                      {earnedSummary.isNewBestCombo && (
+                        <span className="text-[#FF9600] font-black uppercase">
+                          {t('REKOR BARU!', 'NEW RECORD!')}
+                        </span>
+                      )}
+                    </div>
+                  )}
                 </div>
+              )}
+
+              <div className="pt-1">
+                <DuoButton
+                  variant="blue"
+                  size="lg"
+                  fullWidth
+                  onClick={() => navigate(exitRoute)}
+                >
+                  {t('SELESAI', 'DONE')}
+                </DuoButton>
               </div>
             </div>
-          ) : (
-            <div className="grid grid-cols-2 gap-4">
-              {/* XP Card */}
-              <div className="p-4 bg-white dark:bg-[#162032] rounded-2xl border-2 border-[#1A8CFF] shadow-[0_4px_0_#0066CC] text-center">
-                <span className="text-[11px] font-black uppercase text-[#0066CC] dark:text-[#60B2FF] tracking-wider block">
-                  TOTAL XP
-                </span>
-                <div className="font-black text-3xl text-[#1A8CFF] dark:text-[#60B2FF] mt-1 flex items-center justify-center gap-1">
-                  <Lightning size={24} weight="fill" />
-                  <span>+{earnedSummary?.xpEarned || 20}</span>
-                </div>
-              </div>
-
-              {/* Streak Card */}
-              <div className="p-4 bg-white dark:bg-[#162032] rounded-2xl border-2 border-[#FF9600] shadow-[0_4px_0_#CC7800] text-center">
-                <span className="text-[11px] font-black uppercase text-[#FF9600] tracking-wider block">
-                  STREAK
-                </span>
-                <div className="font-black text-3xl text-[#FF9600] mt-1 flex items-center justify-center gap-1">
-                  <Flame size={24} weight="fill" />
-                  <span>{earnedSummary?.streakIncremented ? '+1' : t('AKTIF', 'ACTIVE')}</span>
-                </div>
-              </div>
-            </div>
-          )}
-
-          <div className="pt-2">
-            <DuoButton
-              variant="blue"
-              size="lg"
-              fullWidth
-              onClick={() => navigate(exitRoute)}
-            >
-              {t('SELESAI', 'DONE')}
-            </DuoButton>
-          </div>
-        </div>
+          );
+        })()}
       </Modal>
     </div>
   );

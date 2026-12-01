@@ -25,6 +25,7 @@ import {
   SpeakerSlash,
 } from '@phosphor-icons/react';
 import { useNavigate } from 'react-router-dom';
+import { getStreakStatus, getXpLevelInfo } from '../utils/progression';
 
 export const SettingsPage: React.FC = () => {
   const {
@@ -36,9 +37,16 @@ export const SettingsPage: React.FC = () => {
     resetProgress,
     logout,
     streak,
+    lastCompletedDate,
     xp,
+    bestCombo,
+    isCloudEnabled,
+    cloudSyncStatus,
     t,
   } = useApp();
+
+  const streakInfo = getStreakStatus(streak, lastCompletedDate);
+  const levelInfo = getXpLevelInfo(xp);
 
   const navigate = useNavigate();
 
@@ -95,8 +103,8 @@ export const SettingsPage: React.FC = () => {
     setIsResetModalOpen(false);
   };
 
-  const handleLogout = () => {
-    logout();
+  const handleLogout = async () => {
+    await logout();
     navigate('/');
   };
 
@@ -340,6 +348,25 @@ export const SettingsPage: React.FC = () => {
               <span className="text-sm font-black text-[#1E293B] dark:text-[#F8FAFC] mt-1 block">
                 {user?.isGuest ? t('Mode Tamu', 'Guest Mode') : t('Akun Terdaftar', 'Registered Account')}
               </span>
+              <span
+                className={`text-[11px] font-extrabold mt-0.5 block ${
+                  isCloudEnabled && !user?.isGuest
+                    ? cloudSyncStatus === 'error'
+                      ? 'text-[#EA2B2B] dark:text-[#FF8787]'
+                      : 'text-[#0CA678] dark:text-[#38D9A9]'
+                    : 'text-[#64748B] dark:text-[#94A3B8]'
+                }`}
+              >
+                {!isCloudEnabled
+                  ? t('Penyimpanan Lokal', 'Local Storage')
+                  : user?.isGuest
+                  ? t('Belum tersinkron (Tamu)', 'Not synced (Guest)')
+                  : cloudSyncStatus === 'syncing'
+                  ? t('Menyinkronkan ke Cloud...', 'Syncing to Cloud...')
+                  : cloudSyncStatus === 'error'
+                  ? t('Gagal sinkron Cloud', 'Cloud sync error')
+                  : t('Tersinkron ke Cloud ✓', 'Synced to Cloud ✓')}
+              </span>
             </div>
 
             <div className="p-4 bg-[#F8FAFC] dark:bg-[#162032] rounded-2xl border-2 border-[#E2E8F0] dark:border-[#334155]">
@@ -356,7 +383,10 @@ export const SettingsPage: React.FC = () => {
                 {t('Statistik', 'Statistics')}
               </span>
               <span className="text-sm font-black text-[#1E293B] dark:text-[#F8FAFC] mt-1 block">
-                {xp} XP / {streak} {t('Hari', 'Days')}
+                Lv.{levelInfo.level} · {xp} XP · {streakInfo.effectiveStreak} {t('Hari', 'Days')}
+              </span>
+              <span className="text-[11px] font-extrabold text-[#FF9600] mt-0.5 block">
+                {t('Rekor Kombo:', 'Best Combo:')} {bestCombo}x
               </span>
             </div>
           </div>

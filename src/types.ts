@@ -16,10 +16,52 @@ export interface AppState {
   theme: Theme;
   streak: number;
   lastCompletedDate: string | null; // YYYY-MM-DD
+  completedDates: string[]; // Recent YYYY-MM-DD local dates
   xp: number;
+  dailyXp: number;
+  dailyXpDate: string | null; // YYYY-MM-DD
+  currentCombo: number;
+  bestCombo: number;
+  perfectLessons: number;
   unlockedLevels: string[];
   completedLevels: string[];
   characterMastery: Record<string, number>;
+}
+
+export interface LessonPerformanceStats {
+  correctCount: number;
+  mistakes: number;
+  skippedCount?: number;
+  maxSessionCombo: number;
+}
+
+export interface CompletionReward {
+  xpEarned: number;
+  baseXp: number;
+  comboBonus: number;
+  perfectBonus: number;
+  streakBonus: number;
+  previousXp: number;
+  newXp: number;
+  previousLevel: number;
+  newLevel: number;
+  leveledUp: boolean;
+  streak: number;
+  streakIncremented: boolean;
+  isPerfect: boolean;
+  isNewBestCombo: boolean;
+  bestCombo: number;
+}
+
+export interface ComboMilestone {
+  combo: number;
+  tier: 'spark' | 'fire' | 'legend';
+  bonusXp: number;
+  titleId: string;
+  titleEn: string;
+  subtitleId: string;
+  subtitleEn: string;
+  reaction: 'sparkle' | 'delighted' | 'heart';
 }
 
 export type PatuliModelCategory = 'angka' | 'kata' | 'abjad';
@@ -96,6 +138,8 @@ export interface RoboflowResponse {
     height: number;
   };
   predictions?: RoboflowPrediction[];
+  handDetected?: boolean;
+  handCount?: number;
   error?: string;
   message?: string;
 }

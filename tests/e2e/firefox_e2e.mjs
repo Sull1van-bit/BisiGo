@@ -219,7 +219,22 @@ function attachErrorTracker(page) {
     pageErrors: [],
     consoleErrors: [],
     webglErrors: [],
+    externalRequests: [],
   };
+
+  page.on('request', req => {
+    const url = req.url();
+    if (/^https?:\/\//i.test(url)) {
+      try {
+        const parsed = new URL(url);
+        if (parsed.hostname !== '127.0.0.1' && parsed.hostname !== 'localhost') {
+          state.externalRequests.push(url);
+        }
+      } catch {
+        state.externalRequests.push(url);
+      }
+    }
+  });
 
   page.on('pageerror', err => {
     const msg = err?.stack || err?.message || String(err);
@@ -246,13 +261,25 @@ function attachErrorTracker(page) {
       state.pageErrors.length = 0;
       state.consoleErrors.length = 0;
       state.webglErrors.length = 0;
+      state.externalRequests.length = 0;
+    },
+    resetExternalRequests() {
+      state.externalRequests.length = 0;
     },
     snapshot() {
       return {
         pageErrors: [...state.pageErrors],
         consoleErrors: [...state.consoleErrors],
         webglErrors: [...state.webglErrors],
+        externalRequests: [...state.externalRequests],
       };
+    },
+    assertNoExternalRequests(contextLabel) {
+      if (state.externalRequests.length > 0) {
+        throw new Error(
+          `[${contextLabel}] External network requests detected during recognition: ${state.externalRequests.join(', ')}`
+        );
+      }
     },
     assertClean(contextLabel) {
       const issues = [];
@@ -425,22 +452,28 @@ async function installVirtualWebcam(page) {
         ctx.fillStyle = '#1E293B';
         ctx.fillRect(0, 0, 480, 360);
         if (activeImg && activeImg.complete && activeImg.naturalWidth > 0) {
-          // Draw into the center 360x360 square matching captureVideoFrame's 1:1 center ROI
-          ctx.drawImage(activeImg, 60, 0, 360, 360);
+          if (activeImg.dataset?.fullFrame === 'true') {
+            ctx.drawImage(activeImg, 0, 0, 480, 360);
+          } else {
+            // Draw into the center 360x360 square matching captureVideoFrame's 1:1 center ROI
+            ctx.drawImage(activeImg, 60, 0, 360, 360);
+          }
         }
       }
     };
     renderLoop();
     window.setInterval(renderLoop, 50);
 
-    window.__e2eSetCameraSign = async className => {
-      if (!className) {
+    window.__e2eSetCameraSign = async classNameOrDataUrl => {
+      if (!classNameOrDataUrl) {
         activeImg = null;
         renderLoop();
         return true;
       }
+      const isDataUrl = typeof classNameOrDataUrl === 'string' && classNameOrDataUrl.startsWith('data:');
       return new Promise(resolve => {
         const img = new Image();
+        if (isDataUrl) img.dataset.fullFrame = 'true';
         img.crossOrigin = 'anonymous';
         img.onload = () => {
           activeImg = img;
@@ -452,7 +485,9 @@ async function installVirtualWebcam(page) {
           renderLoop();
           resolve(false);
         };
-        img.src = `/roboflow-reference/${encodeURIComponent(className)}.jpg`;
+        img.src = isDataUrl
+          ? classNameOrDataUrl
+          : `/roboflow-reference/${encodeURIComponent(classNameOrDataUrl)}.jpg`;
       });
     };
 
@@ -680,6 +715,63 @@ async function executeLessonStep(page, tracker, state) {
     const headingText = await page.evaluate(() => document.querySelector('main h2, main h1')?.innerText || '');
     const targetClass = matchWordClassFromText(headingText);
     if (targetClass === 'Kamu' && fs.existsSync(path.join(REF_DIR, 'Kamu.jpg'))) {
+      tracker.resetExternalRequests();
+      // Blank/no-hand virtual frame must NOT pass or show holding-hand status
+      await setVirtualCameraSign(page, null);
+      await sleep(500);
+      const blankEnabled = await hasEnabledButton(page, /^(LANJUTKAN|CONTINUE)$/i);
+      assert.equal(blankEnabled, false, 'Blank no-hand frame must NOT pass camera step');
+      const blankBody = await getBodyText(page);
+      assert.ok(
+        !/Pertahankan posisi tangan|Hold your hand position|Gerakan Sesuai|Sign Matched/i.test(blankBody),
+        'Blank no-hand frame must NOT show positive hand-match status'
+      );
+
+      // Face-only negative must NOT pass or show positive match status
+      const faceNegPath = path.join(ROOT_DIR, 'tests', 'eval', 'negatives', 'neg_face_13.jpg');
+      if (fs.existsSync(faceNegPath)) {
+        const faceDataUrl = 'data:image/jpeg;base64,' + fs.readFileSync(faceNegPath).toString('base64');
+        await setVirtualCameraSign(page, faceDataUrl);
+        await sleep(550);
+        const faceEnabled = await hasEnabledButton(page, /^(LANJUTKAN|CONTINUE)$/i);
+        assert.equal(faceEnabled, false, 'Face-only negative frame must NOT pass camera step');
+        const faceBody = await getBodyText(page);
+        assert.match(
+          faceBody,
+          /Tunjukkan tangan di depan kamera|Show your hand in front of the camera/i,
+          'Face-only frame should ask user to show hand in front of camera'
+        );
+        assert.ok(
+          !/Pertahankan posisi tangan|Hold your hand position|Gerakan Sesuai|Sign Matched/i.test(faceBody),
+          'Face-only negative frame must NOT show positive hand-match status'
+        );
+      }
+
+      // Wrong sign (Saya.jpg while target is Kamu) must NOT pass or display wrong sign label
+      if (fs.existsSync(path.join(REF_DIR, 'Saya.jpg'))) {
+        await setVirtualCameraSign(page, 'Saya');
+        await sleep(650);
+        const wrongEnabled = await hasEnabledButton(page, /^(LANJUTKAN|CONTINUE)$/i);
+        assert.equal(wrongEnabled, false, 'Wrong sign (Saya) must NOT pass Kamu camera step');
+        const wrongBody = await getBodyText(page);
+        assert.ok(
+          !/Pertahankan posisi tangan|Hold your hand position|Gerakan Sesuai|Sign Matched/i.test(wrongBody),
+          'Wrong sign (Saya) must NOT show positive match status on Kamu step'
+        );
+        assert.ok(
+          !/\bSaya\b/.test(wrongBody),
+          'UI must NOT display recognized wrong sign label "Saya" on Kamu camera step'
+        );
+
+        // Single-frame spike of Kamu followed by Saya must NOT pass
+        await page.evaluate(() => window.__e2eSetCameraSign?.('Kamu'));
+        await sleep(140);
+        await setVirtualCameraSign(page, 'Saya');
+        await sleep(600);
+        const spikeEnabled = await hasEnabledButton(page, /^(LANJUTKAN|CONTINUE)$/i);
+        assert.equal(spikeEnabled, false, 'Single-frame spike of Kamu must NOT pass camera step');
+      }
+
       await setVirtualCameraSign(page, 'Kamu');
       await page.waitForFunction(
         () =>
@@ -689,6 +781,7 @@ async function executeLessonStep(page, tracker, state) {
         { timeout: 15_000 }
       );
       await setVirtualCameraSign(page, null);
+      tracker.assertNoExternalRequests('camera:Kamu.jpg');
       tracker.assertClean('camera:Kamu.jpg');
       state.testedKamuDetector = true;
       await clickElementByText(page, 'button', /^(LANJUTKAN|CONTINUE)$/i);
@@ -1055,6 +1148,8 @@ async function runChainedCameraStep(page, tracker, state) {
     return;
   }
 
+  tracker.resetExternalRequests();
+
   // Advance each slot strictly in order via real live camera detection!
   let allSlotsMatchedViaCamera = true;
   for (let i = 0; i < initialSlots.length; i++) {
@@ -1124,7 +1219,7 @@ async function runChainedCameraStep(page, tracker, state) {
     return;
   }
 
-  // All slots completed -> Continue button must be enabled!
+  // All slots completed -> Continue button must be enabled, and camera activation prompt must stay hidden
   await page.waitForFunction(
     () =>
       Array.from(document.querySelectorAll('button')).some(
@@ -1132,7 +1227,13 @@ async function runChainedCameraStep(page, tracker, state) {
       ),
     { timeout: 5_000 }
   );
+  const completedBody = await getBodyText(page);
+  assert.ok(
+    !/Izinkan & Nyalakan Kamera|Allow & Start Camera/i.test(completedBody),
+    'Completed chained-camera viewport must NOT re-display camera activation prompt'
+  );
 
+  tracker.assertNoExternalRequests('chained-camera');
   tracker.assertClean('chained-camera');
   state.testedChainedCamera = true;
   await clickElementByText(page, 'button', /^(LANJUTKAN|CONTINUE)$/i);

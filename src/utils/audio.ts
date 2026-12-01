@@ -9,7 +9,11 @@ export type SfxKind =
   | 'correct'
   | 'cameraSuccess'
   | 'wrong'
-  | 'complete';
+  | 'complete'
+  | 'comboMilestone'
+  | 'comboBreak'
+  | 'levelUp'
+  | 'xpTick';
 export type AdaptiveMusicMode = 'off' | 'study' | 'camera';
 
 export interface AudioSettings {
@@ -258,12 +262,14 @@ function playTone(
   osc.stop(startTime + duration + 0.01);
 }
 
-export function playSfx(kind: SfxKind): void {
+export function playSfx(kind: SfxKind, comboCount = 0): void {
   if (settings.muted || settings.master <= 0 || settings.sfx <= 0) return;
   const audioCtx = ensureContext();
   if (!audioCtx || !sfxBus || !uiBus) return;
 
   const now = audioCtx.currentTime;
+  const comboSemitones = Math.min(7, Math.max(0, comboCount - 1));
+  const comboPitch = Math.pow(2, comboSemitones / 12);
 
   if (kind === 'click') {
     const pool = [523.25, 554.37, 587.33]; // C5, C#5, D5
@@ -299,18 +305,18 @@ export function playSfx(kind: SfxKind): void {
 
   if (kind === 'correct') {
     duckMusic(-12, 380);
-    const notes = [523.25, 659.25, 783.99, 1046.5]; // C5, E5, G5, C6
+    const notes = [523.25, 659.25, 783.99, 1046.5]; // C5, E5, G5, C6 scaled up with combo
     notes.forEach((n, idx) => {
-      playTone(sfxBus!, n, now + idx * 0.055, 0.18, 'triangle', 0.28);
+      playTone(sfxBus!, n * comboPitch, now + idx * 0.052, 0.18, 'triangle', 0.28);
     });
     return;
   }
 
   if (kind === 'cameraSuccess') {
     duckMusic(-12, 420);
-    const notes = [587.33, 739.99, 880.0, 1174.66]; // D5, F#5, A5, D6
+    const notes = [587.33, 739.99, 880.0, 1174.66]; // D5, F#5, A5, D6 scaled up with combo
     notes.forEach((n, idx) => {
-      playTone(sfxBus!, n, now + idx * 0.05, 0.22, 'sine', 0.28);
+      playTone(sfxBus!, n * comboPitch, now + idx * 0.048, 0.22, 'sine', 0.28);
     });
     return;
   }
@@ -319,6 +325,49 @@ export function playSfx(kind: SfxKind): void {
     duckMusic(-10, 320);
     playTone(sfxBus, 220.0, now, 0.12, 'triangle', 0.26, 196.0);
     playTone(sfxBus, 185.0, now + 0.1, 0.18, 'triangle', 0.24, 164.81);
+    return;
+  }
+
+  if (kind === 'comboBreak') {
+    duckMusic(-10, 340);
+    playTone(sfxBus, 311.13, now, 0.11, 'triangle', 0.24, 246.94);
+    playTone(sfxBus, 220.0, now + 0.09, 0.2, 'sawtooth', 0.12, 146.83);
+    return;
+  }
+
+  if (kind === 'comboMilestone') {
+    duckMusic(-14, 650);
+    // Bright rising chime chord + sparkle shimmer
+    const notes = [523.25, 659.25, 783.99, 987.77, 1046.5, 1318.51];
+    notes.forEach((n, idx) => {
+      playTone(sfxBus!, n, now + idx * 0.055, 0.24, idx >= 4 ? 'sine' : 'triangle', 0.28);
+    });
+    playTone(sfxBus, 392.0, now + 0.26, 0.45, 'triangle', 0.2);
+    return;
+  }
+
+  if (kind === 'levelUp') {
+    duckMusic(-15, 900);
+    const chord = [
+      { f: 523.25, t: 0.0, d: 0.14 },
+      { f: 659.25, t: 0.09, d: 0.14 },
+      { f: 783.99, t: 0.18, d: 0.14 },
+      { f: 1046.5, t: 0.28, d: 0.22 },
+      { f: 1318.51, t: 0.4, d: 0.45 },
+      { f: 1567.98, t: 0.46, d: 0.45 },
+    ];
+    playTone(sfxBus, 261.63, now, 0.8, 'triangle', 0.22);
+    chord.forEach(n => {
+      playTone(sfxBus!, n.f, now + n.t, n.d, 'triangle', 0.3);
+    });
+    return;
+  }
+
+  if (kind === 'xpTick') {
+    const v = pickVariation(3, lastPoolIndex.xpTick ?? -1, 0.5, 1.0);
+    lastPoolIndex.xpTick = v.index;
+    const base = 783.99 + Math.min(400, comboCount * 14);
+    playTone(uiBus, base * v.pitchMultiplier, now, 0.038, 'sine', 0.14 * v.gainMultiplier, base * 1.1);
     return;
   }
 

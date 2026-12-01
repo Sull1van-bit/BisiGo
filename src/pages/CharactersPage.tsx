@@ -17,7 +17,6 @@ import {
   CheckCircle,
   HandPointing,
   Camera,
-  Sparkle,
 } from '@phosphor-icons/react';
 
 type CharacterCategory = 'abjad' | 'angka';
@@ -102,7 +101,7 @@ export const CharactersPage: React.FC = () => {
                 }`}
               >
                 <TextAa size={20} weight="bold" />
-                <span>{t('Abjad (A–Z)', 'Alphabet (A–Z)')}</span>
+                <span>{t('Abjad (A-Z)', 'Alphabet (A-Z)')}</span>
               </button>
 
               <button
@@ -118,27 +117,12 @@ export const CharactersPage: React.FC = () => {
                 }`}
               >
                 <Hash size={20} weight="bold" />
-                <span>{t('Angka (0–10)', 'Numbers (0–10)')}</span>
+                <span>{t('Angka (0-10)', 'Numbers (0-10)')}</span>
               </button>
             </div>
 
             {/* Category Hero Header + Tips + Primary Practice CTA */}
-            <section className="bg-white dark:bg-[#1E293B] rounded-3xl border-2 border-[#E2E8F0] dark:border-[#334155] shadow-[0_4px_0_#CBD5E1] dark:shadow-[0_4px_0_#070B14] p-6 space-y-5 text-center">
-              <div className="flex items-center justify-between gap-2 flex-wrap">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-black uppercase tracking-wider bg-[#E6F3FF] dark:bg-[#1A8CFF]/15 text-[#0066CC] dark:text-[#60B2FF] border border-[#1A8CFF]/30">
-                  <Sparkle size={14} weight="fill" />
-                  {activeTab === 'abjad'
-                    ? t('26 HURUF BISINDO', '26 BISINDO LETTERS')
-                    : t('11 ANGKA BISINDO', '11 BISINDO NUMBERS')}
-                </span>
-
-                <span className="text-xs font-black text-[#64748B] dark:text-[#94A3B8]">
-                  {masteredCount > 0
-                    ? `${masteredCount} / ${signs.length} ${t('Dikuasai', 'Mastered')}`
-                    : `${practicedCount} / ${signs.length} ${t('Dilatih', 'Practiced')}`}
-                </span>
-              </div>
-
+            <section className="bg-white dark:bg-[#1E293B] rounded-3xl border-2 border-[#E2E8F0] dark:border-[#334155] shadow-[0_4px_0_#CBD5E1] dark:shadow-[0_4px_0_#070B14] p-6 space-y-4 text-center">
               <div className="space-y-2">
                 <h1 className="font-black text-2xl sm:text-3xl text-[#1E293B] dark:text-[#F8FAFC] tracking-tight">
                   {activeTab === 'abjad'
@@ -148,13 +132,18 @@ export const CharactersPage: React.FC = () => {
                 <p className="text-sm font-bold text-[#64748B] dark:text-[#94A3B8] max-w-md mx-auto leading-relaxed">
                   {activeTab === 'abjad'
                     ? t(
-                        'Kuasai ejaan jari A–Z untuk mengeja nama, istilah baru, dan kata serapan secara jelas di depan kamera.',
-                        'Master A–Z fingerspelling to spell names, places, and new words clearly in front of the camera.'
+                        'Kuasai ejaan jari A sampai Z untuk mengeja nama, istilah baru, dan kata serapan di depan kamera.',
+                        'Master A to Z fingerspelling to spell names, places, and new words in front of the camera.'
                       )
                     : t(
                         'Pelajari bentuk jari angka 0 hingga 10 untuk menyebutkan jumlah, waktu, dan nomor sehari-hari.',
                         'Learn hand shapes for numbers 0 through 10 to sign quantities, time, and everyday counts.'
                       )}
+                </p>
+                <p className="text-xs font-black text-[#1A8CFF] dark:text-[#60B2FF]">
+                  {masteredCount > 0
+                    ? `${masteredCount} / ${signs.length} ${t('Dikuasai', 'Mastered')}`
+                    : `${practicedCount} / ${signs.length} ${t('Dilatih', 'Practiced')}`}
                 </p>
               </div>
 
@@ -288,8 +277,8 @@ export const CharactersPage: React.FC = () => {
         onClose={() => setIsTipsModalOpen(false)}
         title={
           activeTab === 'abjad'
-            ? t('Panduan Abjad BISINDO (A–Z)', 'BISINDO Alphabet Tips (A–Z)')
-            : t('Panduan Angka BISINDO (0–10)', 'BISINDO Numbers Tips (0–10)')
+            ? t('Panduan Abjad BISINDO (A-Z)', 'BISINDO Alphabet Tips (A-Z)')
+            : t('Panduan Angka BISINDO (0-10)', 'BISINDO Numbers Tips (0-10)')
         }
         maxWidth="max-w-lg"
       >
@@ -304,7 +293,7 @@ export const CharactersPage: React.FC = () => {
               <h4 className="font-black text-sm text-[#0066CC] dark:text-[#60B2FF]">
                 {activeTab === 'abjad'
                   ? t('Ciri Khas Abjad BISINDO', 'How BISINDO Fingerspelling Works')
-                  : t('Satu Tangan (0–5) & Dua Tangan (6–10)', 'One Hand (0–5) & Two Hands (6–10)')}
+                  : t('Satu Tangan (0-5) & Dua Tangan (6-10)', 'One Hand (0-5) & Two Hands (6-10)')}
               </h4>
               <p className="text-xs font-bold text-[#1E293B] dark:text-[#E2E8F0] leading-relaxed">
                 {activeTab === 'abjad'
@@ -313,8 +302,8 @@ export const CharactersPage: React.FC = () => {
                       'Unlike single-handed ASL, BISINDO alphabet signs frequently use both hands together to mirror the letter shape (such as A, B, H, K, M, N, P, T, W, X, and Y).'
                     )
                   : t(
-                      'Angka 0–5 cukup diperagakan dengan satu tangan menghadap kamera. Mulai angka 6–10, gunakan kedua tangan berdampingan (5 + jari tambahan).',
-                      'Numbers 0–5 are signed with one hand facing the camera. From 6–10, hold both hands side by side (5 fingers + additional fingers).'
+                      'Angka 0 sampai 5 cukup diperagakan dengan satu tangan menghadap kamera. Mulai angka 6 sampai 10, gunakan kedua tangan berdampingan (5 + jari tambahan).',
+                      'Numbers 0 to 5 are signed with one hand facing the camera. From 6 to 10, hold both hands side by side (5 fingers + additional fingers).'
                     )}
               </p>
             </div>

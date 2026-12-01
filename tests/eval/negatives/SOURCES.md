@@ -1,0 +1,46 @@
+# Negative Evaluation Set Sources & Licenses
+
+Total images: 40 (480x360 JPEG, verified no hands visible).
+
+| File | Category | License | Source / Description |
+|---|---|---|---|
+| `neg_face_13.jpg` | face | Public domain | [File:Charles Djou headshot.jpg](https://commons.wikimedia.org/wiki/File:Charles_Djou_headshot.jpg) |
+| `neg_face_14.jpg` | face | Public domain | [File:Joe Biden portrait 2021 (cropped headshot).jpg](https://commons.wikimedia.org/wiki/File:Joe_Biden_portrait_2021_(cropped_headshot).jpg) |
+| `neg_face_15.jpg` | face | Public domain | [File:Michelle Obama official portrait headshot.jpg](https://commons.wikimedia.org/wiki/File:Michelle_Obama_official_portrait_headshot.jpg) |
+| `neg_face_16.jpg` | face | CC0 | [File:SJV headshot.jpg](https://commons.wikimedia.org/wiki/File:SJV_headshot.jpg) |
+| `neg_face_18.jpg` | face | Public domain | [File:Donald Trump face closeup.jpg](https://commons.wikimedia.org/wiki/File:Donald_Trump_face_closeup.jpg) |
+| `neg_face_20.jpg` | face | Public domain | [File:January 2025 Official Presidential Portrait of Donald J. Trump.jpg](https://commons.wikimedia.org/wiki/File:January_2025_Official_Presidential_Portrait_of_Donald_J._Trump.jpg) |
+| `neg_face_23.jpg` | face | Public domain | [File:British School - Portrait of an Unknown Man Wearing Steel-Rimmed Glasses - 631036 - National Trust.jpg](https://commons.wikimedia.org/wiki/File:British_School_-_Portrait_of_an_Unknown_Man_Wearing_Steel-Rimmed_Glasses_-_631036_-_National_Trust.jpg) |
+| `neg_face_24.jpg` | face | CC0 | [File:Bust portrait of a man in glasses MET DP874408.jpg](https://commons.wikimedia.org/wiki/File:Bust_portrait_of_a_man_in_glasses_MET_DP874408.jpg) |
+| `neg_face_37.jpg` | face | Public domain | [File:Bobby Schilling, Official Portrait, 112th Congress (headshot).jpg](https://commons.wikimedia.org/wiki/File:Bobby_Schilling,_Official_Portrait,_112th_Congress_(headshot).jpg) |
+| `neg_face_38.jpg` | face | Public domain | [File:Dan Benishek, Official Portrait, 112th Congress (headshot).JPG](https://commons.wikimedia.org/wiki/File:Dan_Benishek,_Official_Portrait,_112th_Congress_(headshot).JPG) |
+| `neg_face_39.jpg` | face | Public domain | [File:Don Young, official 115th Congress photo portrait (headshot).jpg](https://commons.wikimedia.org/wiki/File:Don_Young,_official_115th_Congress_photo_portrait_(headshot).jpg) |
+| `neg_face_40.jpg` | face | Public domain | [File:Don Young, official portrait, 116th Congress (headshot).jpg](https://commons.wikimedia.org/wiki/File:Don_Young,_official_portrait,_116th_Congress_(headshot).jpg) |
+| `neg_object_25.jpg` | object | CC0 | [File:Coffee and cookies (Unsplash).jpg](https://commons.wikimedia.org/wiki/File:Coffee_and_cookies_(Unsplash).jpg) |
+| `neg_object_26.jpg` | object | CC0 | [File:Coffee steaming in a mug.jpg](https://commons.wikimedia.org/wiki/File:Coffee_steaming_in_a_mug.jpg) |
+| `neg_object_27.jpg` | object | CC0 | [File:Coffee with cream and sugar (Unsplash).jpg](https://commons.wikimedia.org/wiki/File:Coffee_with_cream_and_sugar_(Unsplash).jpg) |
+| `neg_object_29.jpg` | object | CC0 | [File:Polka-dot mug (Unsplash).jpg](https://commons.wikimedia.org/wiki/File:Polka-dot_mug_(Unsplash).jpg) |
+| `neg_object_31.jpg` | object | CC0 | [File:Computer Desk at Narita Airport 1 (3545071396).jpg](https://commons.wikimedia.org/wiki/File:Computer_Desk_at_Narita_Airport_1_(3545071396).jpg) |
+| `neg_object_32.jpg` | object | CC0 | [File:Computer Desk at Narita Airport 2 (3545071562).jpg](https://commons.wikimedia.org/wiki/File:Computer_Desk_at_Narita_Airport_2_(3545071562).jpg) |
+| `neg_object_33.jpg` | object | Public domain | [File:EFTA00000884 - Computer workstation featuring a laptop keyboard mouse and multiple monitors on a light-colored desk.jpg](https://commons.wikimedia.org/wiki/File:EFTA00000884_-_Computer_workstation_featuring_a_laptop_keyboard_mouse_and_multiple_monitors_on_a_light-colored_desk.jpg) |
+| `neg_object_34.jpg` | object | Public domain | [File:Flextern orange lectern laptop.jpg](https://commons.wikimedia.org/wiki/File:Flextern_orange_lectern_laptop.jpg) |
+| `neg_object_35.jpg` | object | CC0 | [File:Gadgets on a desk (Unsplash).jpg](https://commons.wikimedia.org/wiki/File:Gadgets_on_a_desk_(Unsplash).jpg) |
+| `neg_object_36.jpg` | object | CC0 | [File:Laptop and a mug (Unsplash).jpg](https://commons.wikimedia.org/wiki/File:Laptop_and_a_mug_(Unsplash).jpg) |
+| `neg_object_41.jpg` | object | CC0 | [File:Indoor plant - Flickr - GeorgeTan^5.jpg](https://commons.wikimedia.org/wiki/File:Indoor_plant_-_Flickr_-_GeorgeTan%5E5.jpg) |
+| `neg_object_42.jpg` | object | CC0 | [File:Wicker plant and big window (Unsplash).jpg](https://commons.wikimedia.org/wiki/File:Wicker_plant_and_big_window_(Unsplash).jpg) |
+| `neg_object_43.jpg` | object | CC0 | [File:A laptop and a notebook on the wooden table (Pixabay).jpg](https://commons.wikimedia.org/wiki/File:A_laptop_and_a_notebook_on_the_wooden_table_(Pixabay).jpg) |
+| `neg_object_44.jpg` | object | Public domain | [File:California fish and game (20513947195).jpg](https://commons.wikimedia.org/wiki/File:California_fish_and_game_(20513947195).jpg) |
+| `neg_room_01.jpg` | room | CC0 | [File:Empty Lecture Room Interior.jpg](https://commons.wikimedia.org/wiki/File:Empty_Lecture_Room_Interior.jpg) |
+| `neg_room_02.jpg` | room | Public domain | [File:Empty Roosevelt Room in The White House - DPLA - bf9e9e996491149f25a87377f69ef6aa.jpg](https://commons.wikimedia.org/wiki/File:Empty_Roosevelt_Room_in_The_White_House_-_DPLA_-_bf9e9e996491149f25a87377f69ef6aa.jpg) |
+| `neg_room_04.jpg` | room | Public domain | [File:EFTA00000817 - Small workspace with a white desk office chair silver suitcase mail holder and a digital clock on the wall.jpg](https://commons.wikimedia.org/wiki/File:EFTA00000817_-_Small_workspace_with_a_white_desk_office_chair_silver_suitcase_mail_holder_and_a_digital_clock_on_the_wall.jpg) |
+| `neg_room_05.jpg` | room | Public domain | [File:EFTA00000865 - Modern office workspace featuring multiple monitors on a wall a laptop on a desk and a cluttered yet functional setup.jpg](https://commons.wikimedia.org/wiki/File:EFTA00000865_-_Modern_office_workspace_featuring_multiple_monitors_on_a_wall_a_laptop_on_a_desk_and_a_cluttered_yet_functional_setup.jpg) |
+| `neg_room_06.jpg` | room | Public domain | [File:EFTA00000883 - Cluttered office workspace with multiple monitors a desk chair tools and various items on the counter.jpg](https://commons.wikimedia.org/wiki/File:EFTA00000883_-_Cluttered_office_workspace_with_multiple_monitors_a_desk_chair_tools_and_various_items_on_the_counter.jpg) |
+| `neg_room_07.jpg` | room | Public domain | [File:EFTA00001042 - Sleek Apple iMac sits on a wooden desk surrounded by office supplies and a vintage lamp reflecting a quiet workspace.jpg](https://commons.wikimedia.org/wiki/File:EFTA00001042_-_Sleek_Apple_iMac_sits_on_a_wooden_desk_surrounded_by_office_supplies_and_a_vintage_lamp_reflecting_a_quiet_workspace.jpg) |
+| `neg_room_08.jpg` | room | Public domain | [File:EFTA00001460 - Cluttered office workspace with multiple monitors tools and supplies on a desk featuring a gray curtain and a wall-mounted light fixture.jpg](https://commons.wikimedia.org/wiki/File:EFTA00001460_-_Cluttered_office_workspace_with_multiple_monitors_tools_and_supplies_on_a_desk_featuring_a_gray_curtain_and_a_wall-mounted_light_fixture.jpg) |
+| `neg_room_09.jpg` | room | Public domain | [File:EFTA00003108-Maintenance-Area-Office - Cluttered workspace with desks computer equipment shelves and a calendar on the wall.jpg](https://commons.wikimedia.org/wiki/File:EFTA00003108-Maintenance-Area-Office_-_Cluttered_workspace_with_desks_computer_equipment_shelves_and_a_calendar_on_the_wall.jpg) |
+| `neg_room_10.jpg` | room | Public domain | [File:EFTA00003121-Maintenance-Area-Office - Cluttered workspace with a microwave desk toolbox and various tools on a workbench.jpg](https://commons.wikimedia.org/wiki/File:EFTA00003121-Maintenance-Area-Office_-_Cluttered_workspace_with_a_microwave_desk_toolbox_and_various_tools_on_a_workbench.jpg) |
+| `neg_room_11.jpg` | room | Public domain | [File:EFTA00003139-Maintenance-Area-Office - Cluttered desk with a computer keyboard monitor and various cables in a messy workspace.jpg](https://commons.wikimedia.org/wiki/File:EFTA00003139-Maintenance-Area-Office_-_Cluttered_desk_with_a_computer_keyboard_monitor_and_various_cables_in_a_messy_workspace.jpg) |
+| `neg_room_12.jpg` | room | Public domain | [File:EFTA00003155-Maintenance-Area-Office - Cluttered office desk with a computer phone and various papers set in a functional workspace with shelves and tools in the background.jpg](https://commons.wikimedia.org/wiki/File:EFTA00003155-Maintenance-Area-Office_-_Cluttered_office_desk_with_a_computer_phone_and_various_papers_set_in_a_functional_workspace_with_shelves_and_tools_in_the_background.jpg) |
+| `neg_room_45.jpg` | room | CC0 | [File:Living room (Unsplash).jpg](https://commons.wikimedia.org/wiki/File:Living_room_(Unsplash).jpg) |
+| `neg_synth_dark.jpg` | synth | CC0-1.0 (generated) | Synthetic dark room frame |
+| `neg_synth_skin_blob.jpg` | synth | CC0-1.0 (generated) | Synthetic skin-tone oval on neutral wall |

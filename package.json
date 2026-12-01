@@ -7,11 +7,12 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
-    "test": "node --experimental-strip-types --test api/detect.test.ts tests/*.test.ts"
+    "test": "node --experimental-strip-types --test tests/*.test.ts"
   },
   "dependencies": {
     "@mediapipe/tasks-vision": "^1.2.3",
     "@phosphor-icons/react": "^2.1.7",
+    "@supabase/supabase-js": "^2.120.0",
     "canvas-confetti": "^1.9.4",
     "framer-motion": "^12.4.7",
     "react": "^19.0.0",

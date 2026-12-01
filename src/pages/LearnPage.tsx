@@ -15,11 +15,13 @@ import {
   Crown,
   Play,
   TextAa,
-  ArrowRight,
+  Flame,
+  Lightning,
 } from '@phosphor-icons/react';
 import { motion, AnimatePresence } from 'framer-motion';
 import type { DuoButtonVariant } from '../components/DuoButton';
 import { playSfx } from '../utils/audio';
+import { getStreakStatus, getXpLevelInfo } from '../utils/progression';
 
 interface UnitThemeStyle {
   bannerBg: string;
@@ -28,7 +30,6 @@ interface UnitThemeStyle {
   nodeUnlockedBg: string;
   ringBorder: string;
   badgeClasses: string;
-  tutorPillClasses: string;
   ctaVariant: DuoButtonVariant;
 }
 
@@ -40,8 +41,6 @@ const UNIT_THEMES: Record<UnitData['theme'], UnitThemeStyle> = {
     nodeUnlockedBg: 'bg-[#12B886] text-white shadow-[0_6px_0_#0CA678] hover:bg-[#20C997]',
     ringBorder: 'border-[#12B886]',
     badgeClasses: 'bg-[#E6FCF5] dark:bg-[#0B2B23] text-[#0CA678] dark:text-[#38D9A9]',
-    tutorPillClasses:
-      'bg-[#E6FCF5] dark:bg-[#0B2B23] text-[#0CA678] dark:text-[#38D9A9] border-[#12B886]/30 dark:border-[#12B886]/40',
     ctaVariant: 'mint',
   },
   blue: {
@@ -51,8 +50,6 @@ const UNIT_THEMES: Record<UnitData['theme'], UnitThemeStyle> = {
     nodeUnlockedBg: 'bg-[#1A8CFF] text-white shadow-[0_6px_0_#0066CC] hover:bg-[#339BFF]',
     ringBorder: 'border-[#1A8CFF]',
     badgeClasses: 'bg-[#E6F3FF] dark:bg-[#1A8CFF]/15 text-[#0066CC] dark:text-[#60B2FF]',
-    tutorPillClasses:
-      'bg-[#E6F3FF] dark:bg-[#1A8CFF]/15 text-[#0066CC] dark:text-[#60B2FF] border-[#1A8CFF]/30 dark:border-[#1A8CFF]/40',
     ctaVariant: 'blue',
   },
   gold: {
@@ -62,8 +59,6 @@ const UNIT_THEMES: Record<UnitData['theme'], UnitThemeStyle> = {
     nodeUnlockedBg: 'bg-[#FF9600] text-white shadow-[0_6px_0_#CC7800] hover:bg-[#FFA726]',
     ringBorder: 'border-[#FF9600]',
     badgeClasses: 'bg-[#FFF8DB] dark:bg-[#FF9600]/15 text-[#9A5B00] dark:text-[#FFD43B]',
-    tutorPillClasses:
-      'bg-[#FFF8DB] dark:bg-[#FF9600]/15 text-[#9A5B00] dark:text-[#FFD43B] border-[#FF9600]/30 dark:border-[#FF9600]/40',
     ctaVariant: 'gold',
   },
   violet: {
@@ -73,8 +68,6 @@ const UNIT_THEMES: Record<UnitData['theme'], UnitThemeStyle> = {
     nodeUnlockedBg: 'bg-[#7C3AED] text-white shadow-[0_6px_0_#5B21B6] hover:bg-[#8B5CF6]',
     ringBorder: 'border-[#7C3AED]',
     badgeClasses: 'bg-[#F3E8FF] dark:bg-[#7C3AED]/20 text-[#6D28D9] dark:text-[#C4B5FD]',
-    tutorPillClasses:
-      'bg-[#F3E8FF] dark:bg-[#7C3AED]/20 text-[#6D28D9] dark:text-[#C4B5FD] border-[#7C3AED]/30 dark:border-[#7C3AED]/40',
     ctaVariant: 'cobalt',
   },
   teal: {
@@ -84,8 +77,6 @@ const UNIT_THEMES: Record<UnitData['theme'], UnitThemeStyle> = {
     nodeUnlockedBg: 'bg-[#0D9488] text-white shadow-[0_6px_0_#0F766E] hover:bg-[#14B8A6]',
     ringBorder: 'border-[#0D9488]',
     badgeClasses: 'bg-[#CCFBF1] dark:bg-[#0D9488]/20 text-[#0F766E] dark:text-[#5EEAD4]',
-    tutorPillClasses:
-      'bg-[#CCFBF1] dark:bg-[#0D9488]/20 text-[#0F766E] dark:text-[#5EEAD4] border-[#0D9488]/30 dark:border-[#0D9488]/40',
     ctaVariant: 'mint',
   },
 };
@@ -120,8 +111,21 @@ function buildConnectorPath(
 }
 
 export const LearnPage: React.FC = () => {
-  const { user, unlockedLevels, completedLevels, language, t } = useApp();
+  const {
+    user,
+    unlockedLevels,
+    completedLevels,
+    streak,
+    lastCompletedDate,
+    xp,
+    currentCombo,
+    bestCombo,
+    language,
+    t,
+  } = useApp();
   const navigate = useNavigate();
+  const streakInfo = getStreakStatus(streak, lastCompletedDate);
+  const levelInfo = getXpLevelInfo(xp);
 
   // Active popover state
   const [selectedNode, setSelectedNode] = useState<{
@@ -201,6 +205,26 @@ export const LearnPage: React.FC = () => {
         <div className="flex justify-center gap-8 xl:gap-12 w-full max-w-5xl">
           {/* Center Column: The Real Duolingo Stepping-Stone Path */}
           <main className="w-full max-w-[540px] pt-2 pb-28 space-y-12">
+            {/* Compact Mobile/Tablet Progression Strip (visible when right sidebar is hidden) */}
+            <div className="lg:hidden grid grid-cols-3 gap-2">
+              <div className="bg-[#F8FAFC] dark:bg-[#1E293B] border-2 border-[#E2E8F0] dark:border-[#334155] rounded-2xl px-3 py-2 flex items-center justify-center gap-1.5 font-black text-sm text-[#FF9600]">
+                <Flame size={18} weight="fill" />
+                <span>
+                  {streakInfo.effectiveStreak} {t('Hr', 'd')}
+                </span>
+              </div>
+              <div className="bg-[#F8FAFC] dark:bg-[#1E293B] border-2 border-[#E2E8F0] dark:border-[#334155] rounded-2xl px-3 py-2 flex items-center justify-center gap-1.5 font-black text-sm text-[#1A8CFF] dark:text-[#60B2FF]">
+                <Lightning size={18} weight="fill" />
+                <span>
+                  Lv.{levelInfo.level} · {xp}
+                </span>
+              </div>
+              <div className="bg-[#F8FAFC] dark:bg-[#1E293B] border-2 border-[#E2E8F0] dark:border-[#334155] rounded-2xl px-3 py-2 flex items-center justify-center gap-1.5 font-black text-sm text-[#E5B400] dark:text-[#FFD43B]">
+                <Crown size={18} weight="fill" />
+                <span>{currentCombo > 0 ? `${currentCombo}x` : `${bestCombo}x`}</span>
+              </div>
+            </div>
+
             {/* Quick-link banner to Characters (Abjad A-Z & Angka 0-10) */}
             <div className="bg-[#F8FAFC] dark:bg-[#1E293B] rounded-2xl border-2 border-[#E2E8F0] dark:border-[#334155] p-4 flex items-center justify-between gap-4">
               <div className="flex items-center gap-3 min-w-0">
@@ -209,7 +233,7 @@ export const LearnPage: React.FC = () => {
                 </div>
                 <div className="min-w-0">
                   <p className="font-black text-sm text-[#1E293B] dark:text-[#F8FAFC] truncate">
-                    {t('Huruf (A–Z) & Angka (0–10)', 'Alphabet (A–Z) & Numbers (0–10)')}
+                    {t('Huruf (A-Z) & Angka (0-10)', 'Alphabet (A-Z) & Numbers (0-10)')}
                   </p>
                   <p className="text-xs font-bold text-[#64748B] dark:text-[#94A3B8] truncate">
                     {t(
@@ -227,7 +251,6 @@ export const LearnPage: React.FC = () => {
                 className="shrink-0"
               >
                 <span>{t('BUKA', 'OPEN')}</span>
-                <ArrowRight size={14} weight="bold" className="ml-1.5" />
               </DuoButton>
             </div>
 
@@ -276,23 +299,16 @@ export const LearnPage: React.FC = () => {
                   {/* 3D Stepping-Stone Path Nodes */}
                   <div className="relative flex flex-col items-center">
                     <div
-                      className={`mb-6 xl:mb-0 xl:absolute xl:top-24 z-10 flex flex-col items-center ${
-                        useRafael ? 'xl:right-1' : 'xl:left-1'
+                      className={`hidden sm:block absolute z-10 ${
+                        useRafael ? 'top-28 left-1 sm:left-3' : 'top-72 right-1 sm:right-3'
                       }`}
                     >
-                      <div className="rounded-full dark:bg-[radial-gradient(circle_at_center,rgba(26,140,255,0.18),transparent_70%)]">
-                        <Mascot
-                          directions={useRafael ? '/mascots/rafael-directions.webp' : '/mascots/kana-directions.webp'}
-                          reactions={useRafael ? '/mascots/rafael-reactions.webp' : '/mascots/kana-reactions.webp'}
-                          size={104}
-                          label={`${tutorName}, tutor Unit ${unitIndex + 1}`}
-                        />
-                      </div>
-                      <span
-                        className={`mt-1 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider border ${themeStyle.tutorPillClasses}`}
-                      >
-                        {tutorName}
-                      </span>
+                      <Mascot
+                        directions={useRafael ? '/mascots/rafael-directions.webp' : '/mascots/kana-directions.webp'}
+                        reactions={useRafael ? '/mascots/rafael-reactions.webp' : '/mascots/kana-reactions.webp'}
+                        size={104}
+                        label={tutorName}
+                      />
                     </div>
 
                     <div
@@ -303,7 +319,7 @@ export const LearnPage: React.FC = () => {
                       {/* Dynamic SVG Connector Path scaled to unit.levels.length */}
                       {connector.path && (
                         <svg
-                          className="absolute top-0 bottom-0 left-1/2 -translate-x-1/2 w-[200px] h-full pointer-events-none"
+                          className="absolute z-0 top-0 bottom-0 left-1/2 -translate-x-1/2 w-[200px] h-full pointer-events-none"
                           viewBox={`0 0 200 ${connector.height}`}
                           preserveAspectRatio="none"
                           aria-hidden="true"
@@ -348,12 +364,12 @@ export const LearnPage: React.FC = () => {
                         return (
                           <div
                             key={level.id}
-                            className={`relative ${isSelected ? 'z-20' : 'z-10'} flex flex-col items-center ${
+                            className={`relative flex flex-col items-center ${
                               isCurrent && idx > 0 ? 'mt-5' : ''
                             }`}
                           >
                             <div
-                              className="flex flex-col items-center"
+                              className="relative z-10 flex flex-col items-center"
                               style={{ transform: `translateX(${offsetPx}px)` }}
                             >
                               <div className="relative flex items-center justify-center">
@@ -411,25 +427,47 @@ export const LearnPage: React.FC = () => {
                               </span>
                             </div>
 
-                            {/* Interactive Node Card: in-flow so it pushes subsequent nodes/banners down with zero overlap */}
+                            {/* Interactive Node Card: floating overlay without parent stacking-context trap */}
                             <AnimatePresence initial={false}>
                               {isSelected && (
                                 <div
                                   ref={popoverRef}
-                                  className="node-popover-container relative mt-4 z-20 w-72 max-w-[calc(100vw-2rem)] scroll-mb-24"
+                                  style={{ zIndex: isSelected ? 40 : 30 }}
+                                  className="node-popover-container absolute top-full left-1/2 -translate-x-1/2 mt-3 w-72 max-w-[calc(100vw-2rem)] scroll-mb-24"
                                 >
                                   <motion.div
                                     role="dialog"
                                     aria-label={`Level ${level.id}`}
-                                    initial={{ opacity: 0, scale: 0.96, y: -6 }}
-                                    animate={{ opacity: 1, scale: 1, y: 0 }}
-                                    exit={{ opacity: 0, scale: 0.96, y: -6 }}
-                                    transition={{ duration: 0.15 }}
-                                    className="relative bg-white dark:bg-[#1E293B] rounded-2xl border-2 border-[#E2E8F0] dark:border-[#334155] p-5 shadow-xl text-center space-y-3"
+                                    style={{ transformOrigin: `calc(50% + ${offsetPx}px) -8px` }}
+                                    initial={{ opacity: 0, scale: 0.88, y: -6 }}
+                                    animate={{
+                                      opacity: 1,
+                                      scale: 1,
+                                      y: 0,
+                                      transition: {
+                                        type: 'spring',
+                                        stiffness: 520,
+                                        damping: 34,
+                                        mass: 0.7,
+                                        opacity: { duration: 0.09, ease: 'easeOut' },
+                                      },
+                                    }}
+                                    exit={{
+                                      opacity: 0,
+                                      scale: 0.92,
+                                      y: -6,
+                                      pointerEvents: 'none',
+                                      transition: {
+                                        duration: 0.13,
+                                        ease: [0.4, 0, 1, 1],
+                                        opacity: { duration: 0.1, delay: 0.02 },
+                                      },
+                                    }}
+                                    className="relative bg-white dark:bg-[#1E293B] rounded-2xl border-2 border-[#E2E8F0] dark:border-[#334155] p-4 shadow-[0_12px_28px_rgba(15,23,42,0.16)] dark:shadow-[0_12px_28px_rgba(0,0,0,0.5)] text-center space-y-2.5"
                                   >
                                     {/* Top triangle arrow aligned to the clicked node center */}
                                     <div
-                                      className="absolute -top-2 w-4 h-4 bg-white dark:bg-[#1E293B] border-t-2 border-l-2 border-[#E2E8F0] dark:border-[#334155] -translate-x-1/2 rotate-45"
+                                      className="absolute -top-2 w-4 h-4 bg-white dark:bg-[#1E293B] border-t-2 border-l-2 border-[#E2E8F0] dark:border-[#334155] -translate-x-1/2 rotate-45 pointer-events-none"
                                       style={{ left: `calc(50% + ${offsetPx}px)` }}
                                     />
 

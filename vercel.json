@@ -1,0 +1,9 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    {
+      "source": "/((?!assets/|ml/|mascots/|roboflow-reference/|favicon\\.svg).*)",
+      "destination": "/index.html"
+    }
+  ]
+}

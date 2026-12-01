@@ -26,7 +26,8 @@ const REACTIONS = [
 ] as const
 
 type Direction = (typeof DIRECTIONS)[number]
-type Reaction = (typeof REACTIONS)[number]
+export type MascotReaction = (typeof REACTIONS)[number]
+type Reaction = MascotReaction
 
 // Clockwise from the right, matching atan2 with y pointing down.
 const CLOCKWISE: Direction[] = [
@@ -84,10 +85,22 @@ export type MascotProps = {
   className?: string
   /** What a screen reader calls it. */
   label?: string
+  /** Optional externally driven expression (e.g. combo celebration). */
+  forcedReaction?: MascotReaction | null
+  /** Increment to trigger a squash-and-stretch celebration pop. */
+  bounceKey?: number
 }
 
 export function Mascot(props: MascotProps) {
-  const { directions, reactions, size = 140, className, label = 'mascot' } = props
+  const {
+    directions,
+    reactions,
+    size = 140,
+    className,
+    label = 'mascot',
+    forcedReaction = null,
+    bounceKey = 0,
+  } = props
 
   const buttonRef = useRef<HTMLButtonElement>(null)
   const squashRef = useRef<HTMLSpanElement>(null)
@@ -95,6 +108,7 @@ export function Mascot(props: MascotProps) {
   const boopsRef = useRef({ count: 0, at: 0 })
   const [direction, setDirection] = useState<Direction>('center')
   const [reaction, setReaction] = useState<Reaction | null>(null)
+  const activeReaction = reaction ?? forcedReaction
 
   useEffect(() => {
     if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
@@ -149,6 +163,13 @@ export function Mascot(props: MascotProps) {
       timersRef.current.forEach(window.clearTimeout)
     }
   }, [])
+
+  useEffect(() => {
+    if (!bounceKey || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      return
+    }
+    squashRef.current?.animate(SQUASH, { duration: SQUASH_MS, easing: 'linear' })
+  }, [bounceKey])
 
   const boop = () => {
     timersRef.current.forEach(window.clearTimeout)
@@ -213,7 +234,7 @@ export function Mascot(props: MascotProps) {
             ...layer,
             backgroundImage: `url(${directions})`,
             ...cell(DIRECTIONS.indexOf(direction)),
-            opacity: reaction ? 0 : 1,
+            opacity: activeReaction ? 0 : 1,
           }}
         />
         {/* Always mounted so the sheet is fetched up front, never on the first click. */}
@@ -221,8 +242,8 @@ export function Mascot(props: MascotProps) {
           style={{
             ...layer,
             backgroundImage: `url(${reactions})`,
-            ...cell(REACTIONS.indexOf(reaction ?? 'blink')),
-            opacity: reaction ? 1 : 0,
+            ...cell(REACTIONS.indexOf(activeReaction ?? 'blink')),
+            opacity: activeReaction ? 1 : 0,
           }}
         />
       </span>

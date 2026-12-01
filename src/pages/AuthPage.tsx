@@ -6,7 +6,7 @@ import { ThemeToggle } from '../components/ThemeToggle';
 import { HandPeace, ArrowLeft, UserCircle, CheckCircle } from '@phosphor-icons/react';
 
 export const AuthPage: React.FC = () => {
-  const { user, loginUser, registerUser, loginAsGuest, t } = useApp();
+  const { user, loginUser, registerUser, loginAsGuest, authLoading, isCloudEnabled, t } = useApp();
   const navigate = useNavigate();
 
   const [mode, setMode] = useState<'login' | 'register'>('login');
@@ -14,14 +14,17 @@ export const AuthPage: React.FC = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [infoNotice, setInfoNotice] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
   if (user && !user.isGuest) {
     return <Navigate to="/learn" replace />;
   }
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setInfoNotice(null);
 
     if (mode === 'register') {
       if (!name.trim()) {
@@ -37,11 +40,35 @@ export const AuthPage: React.FC = () => {
         return;
       }
 
-      registerUser(name, email);
-      navigate('/learn');
+      setSubmitting(true);
+      try {
+        const result = await registerUser(name, email, password);
+        if (result.error) {
+          setError(result.error);
+          return;
+        }
+        if (result.needsEmailConfirmation) {
+          setInfoNotice(
+            t(
+              'Akun berhasil dibuat! Silakan cek kotak masuk emailmu dan klik tautan verifikasi, lalu masuk kembali.',
+              'Account created! Check your inbox for the verification link, then sign in.'
+            )
+          );
+          setMode('login');
+          setPassword('');
+          return;
+        }
+        navigate('/learn');
+      } finally {
+        setSubmitting(false);
+      }
     } else {
-      if (!email.trim()) {
-        setError(t('Silakan masukkan email atau nama pengguna Anda.', 'Please enter your email or username.'));
+      if (!email.trim() || (isCloudEnabled && !email.includes('@'))) {
+        setError(
+          isCloudEnabled
+            ? t('Silakan masukkan alamat email yang valid.', 'Please enter a valid email address.')
+            : t('Silakan masukkan email atau nama pengguna Anda.', 'Please enter your email or username.')
+        );
         return;
       }
       if (!password) {
@@ -49,9 +76,17 @@ export const AuthPage: React.FC = () => {
         return;
       }
 
-      const displayName = email.split('@')[0] || 'Sahabat BISINDO';
-      loginUser(displayName, email);
-      navigate('/learn');
+      setSubmitting(true);
+      try {
+        const result = await loginUser(email, password);
+        if (result.error) {
+          setError(result.error);
+          return;
+        }
+        navigate('/learn');
+      } finally {
+        setSubmitting(false);
+      }
     }
   };
 
@@ -100,8 +135,8 @@ export const AuthPage: React.FC = () => {
                 {t('MIGRASI PROFIL TAMU', 'GUEST PROFILE MIGRATION')}
               </span>
               {t(
-                'Streak dan XP yang telah kamu kumpulkan akan otomatis dipindahkan ke akun barumu.',
-                'Your accumulated streak and XP will automatically transfer to your registered profile.'
+                'Streak, rekor kombo, dan XP yang telah kamu kumpulkan akan otomatis dipindahkan ke akun barumu.',
+                'Your accumulated streak, combo record, and XP will automatically transfer to your registered profile.'
               )}
             </div>
           </div>
@@ -140,10 +175,16 @@ export const AuthPage: React.FC = () => {
         </div>
 
         {/* Form */}
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={e => void handleSubmit(e)} className="space-y-4">
           {error && (
             <div className="p-3.5 bg-[#FFDFE0] dark:bg-[#2F1519] border-2 border-[#FF4B4B] rounded-2xl text-[#EA2B2B] dark:text-[#FF8787] text-xs font-black">
               {error}
+            </div>
+          )}
+
+          {infoNotice && (
+            <div className="p-3.5 bg-[#E6FCF5] dark:bg-[#0B2B23] border-2 border-[#12B886] rounded-2xl text-[#0CA678] dark:text-[#38D9A9] text-xs font-black">
+              {infoNotice}
             </div>
           )}
 
@@ -157,6 +198,7 @@ export const AuthPage: React.FC = () => {
                 type="text"
                 value={name}
                 onChange={e => setName(e.target.value)}
+                disabled={submitting || authLoading}
                 placeholder="Ketik nama panggilanmu"
                 className="w-full px-4 py-3 text-sm font-bold rounded-2xl border-2 border-[#E2E8F0] dark:border-[#334155] bg-[#F8FAFC] dark:bg-[#162032] text-[#1E293B] dark:text-[#F8FAFC] placeholder:text-[#94A3B8] dark:placeholder:text-[#64748B] focus:bg-white dark:focus:bg-[#0F172A] focus:border-[#1A8CFF] focus:outline-none"
               />
@@ -172,6 +214,7 @@ export const AuthPage: React.FC = () => {
               type="email"
               value={email}
               onChange={e => setEmail(e.target.value)}
+              disabled={submitting || authLoading}
               placeholder="nama@email.com"
               className="w-full px-4 py-3 text-sm font-bold rounded-2xl border-2 border-[#E2E8F0] dark:border-[#334155] bg-[#F8FAFC] dark:bg-[#162032] text-[#1E293B] dark:text-[#F8FAFC] placeholder:text-[#94A3B8] dark:placeholder:text-[#64748B] focus:bg-white dark:focus:bg-[#0F172A] focus:border-[#1A8CFF] focus:outline-none"
             />
@@ -186,14 +229,19 @@ export const AuthPage: React.FC = () => {
               type="password"
               value={password}
               onChange={e => setPassword(e.target.value)}
+              disabled={submitting || authLoading}
               placeholder="Minimal 6 karakter"
               className="w-full px-4 py-3 text-sm font-bold rounded-2xl border-2 border-[#E2E8F0] dark:border-[#334155] bg-[#F8FAFC] dark:bg-[#162032] text-[#1E293B] dark:text-[#F8FAFC] placeholder:text-[#94A3B8] dark:placeholder:text-[#64748B] focus:bg-white dark:focus:bg-[#0F172A] focus:border-[#1A8CFF] focus:outline-none"
             />
           </div>
 
           <div className="pt-2">
-            <DuoButton type="submit" variant="blue" size="lg" fullWidth>
-              {mode === 'login' ? t('MASUK KE AKUN', 'LOG IN') : t('BUAT AKUN BARU', 'CREATE ACCOUNT')}
+            <DuoButton type="submit" variant="blue" size="lg" fullWidth disabled={submitting || authLoading}>
+              {submitting
+                ? t('MEMPROSES...', 'PLEASE WAIT...')
+                : mode === 'login'
+                ? t('MASUK KE AKUN', 'LOG IN')
+                : t('BUAT AKUN BARU', 'CREATE ACCOUNT')}
             </DuoButton>
           </div>
         </form>

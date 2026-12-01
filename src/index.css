@@ -87,7 +87,18 @@
 .chibi-anim-scrub { animation: chibiScrub 0.9s ease-in-out infinite; }
 .chibi-anim-slide { animation: chibiSlideX 1.4s ease-in-out infinite; }
 
+@keyframes progressShimmer {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(220%); }
+}
+
+.animate-progress-shimmer {
+  animation: progressShimmer 1.6s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .animate-shake,
+  .animate-progress-shimmer,
   .chibi-anim-bob,
   .chibi-anim-down,
   .chibi-anim-pulse,

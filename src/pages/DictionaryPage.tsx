@@ -58,13 +58,13 @@ export const DictionaryPage: React.FC = () => {
     }
     if (sign.modelCategory === 'abjad') {
       return {
-        label: t('ABJAD · A–Z', 'ALPHABET · A–Z'),
+        label: t('ABJAD · A-Z', 'ALPHABET · A-Z'),
         classes:
           'bg-[#E6F3FF] dark:bg-[#1A8CFF]/15 text-[#0066CC] dark:text-[#60B2FF] border-[#1A8CFF]',
       };
     }
     return {
-      label: t('ANGKA · 0–10', 'NUMBERS · 0–10'),
+      label: t('ANGKA · 0-10', 'NUMBERS · 0-10'),
       classes:
         'bg-[#EDF2FF] dark:bg-[#3B5BDB]/20 text-[#3B5BDB] dark:text-[#8EA4FF] border-[#3B5BDB]',
     };
@@ -94,8 +94,8 @@ export const DictionaryPage: React.FC = () => {
           </div>
           <p className="text-sm font-bold text-[#64748B] dark:text-[#94A3B8]">
             {t(
-              'Pelajari panduan gerakan visual seluruh 60 kosakata isyarat (23 Kata kalimat belajar, 26 Abjad A–Z & 11 Angka 0–10) dengan deteksi AI real-time.',
-              'Browse all 60 BISINDO gesture guides (23 Learn-path Words, 26 Alphabet A–Z & 11 Numbers 0–10) integrated with real-time on-device AI.'
+              'Pelajari panduan gerakan seluruh 60 kosakata isyarat: 23 Kata kalimat belajar, 26 Abjad (A-Z), dan 11 Angka (0-10).',
+              'Browse gesture guides for all 60 BISINDO signs: 23 Learn-path Words, 26 Alphabet letters (A-Z), and 11 Numbers (0-10).'
             )}
           </p>
         </div>
@@ -170,12 +170,13 @@ export const DictionaryPage: React.FC = () => {
               const badge = getSignBadge(sign);
 
               return (
-                <div
+                <button
+                  type="button"
                   key={`${sign.modelCategory}-${sign.roboflowClass}`}
-                  className="bg-white dark:bg-[#1E293B] rounded-3xl border-2 border-[#E2E8F0] dark:border-[#334155] shadow-[0_4px_0_#CBD5E1] dark:shadow-[0_4px_0_#070B14] p-5 flex flex-col justify-between hover:border-[#1A8CFF] dark:hover:border-[#1A8CFF] transition-all cursor-pointer"
+                  className="bg-white dark:bg-[#1E293B] rounded-3xl border-2 border-[#E2E8F0] dark:border-[#334155] shadow-[0_4px_0_#CBD5E1] dark:shadow-[0_4px_0_#070B14] p-5 text-left flex flex-col justify-between hover:border-[#1A8CFF] dark:hover:border-[#1A8CFF] active:translate-y-[3px] active:shadow-none transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1A8CFF]"
                   onClick={() => setActiveSignModal(sign)}
                 >
-                  <div className="space-y-4">
+                  <div className="space-y-4 w-full">
                     <div className="flex items-center justify-between gap-2">
                       <span
                         className={`text-[11px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-lg border ${badge.classes}`}
@@ -206,13 +207,7 @@ export const DictionaryPage: React.FC = () => {
                       </div>
                     </div>
                   </div>
-
-                  <div className="pt-4 border-t-2 border-[#E2E8F0] dark:border-[#334155] mt-4 flex items-center justify-between">
-                    <span className="text-xs font-black text-[#1A8CFF] dark:text-[#60B2FF] uppercase tracking-wide">
-                      {t('Lihat Panduan', 'View Guide')} &rarr;
-                    </span>
-                  </div>
-                </div>
+                </button>
               );
             })}
           </div>
