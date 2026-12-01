@@ -1,122 +1,142 @@
-# BisiGo: Mulai Berbicara Tanpa Suara
+# BisiGo
 
-Repositori resmi aplikasi web BisiGo untuk HORIZON 2026 Web Development Competition.
+Platform web pembelajaran Bahasa Isyarat Indonesia (BISINDO) dengan latihan bertahap dan verifikasi gerakan tangan melalui kamera langsung di peramban. Proyek ini dikembangkan untuk kompetisi Web Development HORIZON 2026 dengan subtema Minimnya Akses Pendidikan Inklusif bagi Anak Berkebutuhan Khusus serta mendukung pencapaian SDG 4 (Quality Education).
 
-## 1. Judul Proyek
-**BisiGo**
-Tagline: *Mulai berbicara tanpa suara.* (EN: *Start speaking without a sound.*)
+## Latar belakang
 
-## 2. Latar Belakang Pembuatan
-Bahasa Isyarat Indonesia (BISINDO) merupakan media komunikasi alami utama bagi komunitas Tuli di Indonesia. Meskipun demikian, akses masyarakat umum untuk mempelajari BISINDO masih sangat terbatas. Sebagian besar materi pembelajaran yang tersedia saat ini bersifat pasif berupa poster statis atau video satu arah tanpa adanya sistem umpan balik terhadap gerakan tangan pengguna.
+Bahasa Isyarat Indonesia (BISINDO) adalah media komunikasi utama bagi komunitas Tuli di Indonesia. Di luar komunitas tersebut, sarana belajar BISINDO untuk keluarga, teman sebaya, guru, dan masyarakat umum masih terbatas pada poster statis, kamus cetak, atau video satu arah.
 
-Ketiadaan verifikasi interaktif ini sering kali membuat pemula ragu apakah orientasi jari, bentuk telapak tangan, atau arah gerakannya sudah benar. BisiGo dibangun untuk menjembatani kesenjangan tersebut melalui platform web gamifikasi yang menggabungkan panduan visual bertahap dengan verifikasi kamera waktu nyata menggunakan model kecerdasan buatan.
+Materi pasif semacam itu tidak memberi tahu pembelajar apakah posisi jari, orientasi telapak tangan, dan gerakan mereka sudah terbaca jelas. BisiGo dibangun untuk menjawab celah ini dengan menggabungkan panduan visual per langkah, kuis konteks, penyusunan kalimat isyarat, dan pengecekan kamera langsung di peramban.
 
-## 3. Tujuan Dibuatnya Website
-BisiGo dirancang untuk mendukung pencapaian Tujuan Pembangunan Berkelanjutan (SDG 4: Quality Education) dengan fokus pada pendidikan inklusif melalui beberapa pilar:
-1. Menurunkan hambatan masuk belajar bahasa isyarat melalui akses peramban langsung tanpa instalasi perangkat lunak tambahan.
-2. Memfasilitasi pembentukan memori otot melalui alur pembelajaran aktif: melihat panduan, menjawab kuis konteks, dan mempraktikkannya langsung di depan kamera.
-3. Menumbuhkan kesadaran dan kemampuan berkomunikasi inklusif di lingkungan keluarga, sekolah, dan tempat kerja.
+## Tujuan
 
-## 4. Penjelasan Fitur Website
+1. Membuka akses latihan BISINDO langsung dari peramban tanpa instalasi aplikasi tambahan, termasuk mode tamu agar pengguna dapat mencoba sejak halaman pertama.
+2. Membentuk pemahaman bertahap dari kosakata tunggal hingga rangkaian kalimat BISINDO melalui alur belajar terstruktur, halaman karakter khusus, dan kamus terpadu.
+3. Menjaga privasi pembelajar dengan menjalankan seluruh pemrosesan kamera dan model visi komputer di perangkat pengguna tanpa mengunggah rekaman video ke server.
 
-### A. Mode Tamu dan Migrasi Akun (Guest Mode & Account Migration)
-Pengguna atau dewan juri dapat langsung memulai pembelajaran tanpa proses registrasi. Seluruh kemajuan belajar (level terbuka, streak harian, dan XP) tersimpan di penyimpanan lokal peramban. Saat pengguna memutuskan untuk mendaftar akun, seluruh riwayat belajar dari sesi tamu dimigrasikan secara otomatis.
+## Fitur utama
 
-### B. Antarmuka Bilingual (ID / EN)
-Antarmuka mendukung pergantian bahasa instan antara Bahasa Indonesia dan Bahasa Inggris. Materi yang diajarkan tetap berfokus pada kosakata BISINDO. Dalam mode Bahasa Inggris, label isyarat disajikan dengan format nama BISINDO beserta terjemahannya, misalnya "Makan (Eat)" atau "Minum (Drink)".
+### Jalur belajar kalimat 4 unit
 
-### C. Jalur Belajar Taktil (Stepping-Stone Path)
-Jalur belajar terstruktur yang terbagi menjadi Unit 1 (Keseharian di rumah) dan Unit 2 (Kegiatan dan perasaan). Level disajikan dalam simpul melingkar dengan tata letak kurva S:
-- Simpul terbuka mengarahkan pengguna ke sesi latihan tiga tahap.
-- Simpul terkunci memberikan umpan balik getar saat diklik beserta petunjuk penyelesaian level sebelumnya.
-- Simpul yang telah tuntas ditandai dengan warna kuning hangat (mastery).
+Halaman Belajar (`/learn`) menyajikan 23 kosakata kata inti BISINDO yang disusun dalam 4 unit dan 16 level. Setiap unit terdiri dari dua level pengenalan kosakata baru, satu level penyusunan kalimat (2 sampai 3 isyarat berurutan menggunakan kosakata dari unit berjalan atau sebelumnya), dan satu level ujian unit. Level pembuka pada keempat unit (`1.1`, `2.1`, `3.1`, `4.1`) langsung terbuka sehingga pengguna dapat menjelajah sesuai kebutuhan.
 
-### D. Alur Latihan Tiga Tahap per Isyarat
-1. **Kartu Telaah Isyarat**: Penjelasan posisi tangan, arah gerak, diagram ilustrasi vektor, dan konteks situasi nyata.
-2. **Kuis Konteks Taktil**: Pertanyaan skenario situasional dengan empat tombol pilihan jawaban berumpan balik instan.
-3. **Praktik Kamera Langsung**: Kamera web menangkap gerakan pengguna dan sistem visi kecerdasan buatan mencocokkannya dengan kosakata BISINDO secara instan.
+| Unit | Topik | Jumlah kosakata | Jumlah kalimat |
+| :--- | :--- | :--- | :--- |
+| Unit 1 | Perkenalan dan Identitas Diri | 6 | 4 |
+| Unit 2 | Sopan Santun dan Konfirmasi | 5 | 5 |
+| Unit 3 | Arah dan Lokasi | 5 | 5 |
+| Unit 4 | Aktivitas, Keinginan, dan Perasaan | 7 | 6 |
 
-### E. Kamus 21 Isyarat BISINDO
-Pusat referensi mandiri yang memuat seluruh 21 kosakata isyarat:
-- Pencarian teks instan berdasarkan kata kunci, arti, maupun gerakan.
-- Filter berdasarkan unit kurikulum.
-- State kosong yang informatif ketika kata kunci pencarian tidak ditemukan.
-- Dialog detail yang menampilkan deskripsi lengkap dan pintasan latihan.
+### Halaman Huruf dan Angka
 
-### F. Pengaturan dan Pengelolaan Data
-Halaman pengaturan terpusat untuk mengganti bahasa, memeriksa status sistem deteksi AI, mereset progres belajar, dan keluar dari sesi.
+Halaman Karakter (`/characters`) memisahkan latihan ejaan jari Abjad A-Z (26 huruf) dan Angka 0-10 (11 angka) dari jalur kalimat utama. Di halaman ini tersedia tab kategori, modal panduan ciri khas BISINDO (misalnya bentuk dua tangan pada sejumlah huruf serta angka 6 sampai 10), batang penguasaan per kartu (0 sampai 100%), serta pilihan latihan campuran atau fokus pada satu karakter tertentu.
 
-## 5. Tech Stack dan Privasi Pengguna
+### Lima tahap latihan interaktif
 
-### Teknologi yang Digunakan
-- **Frontend Framework**: React 19 dengan TypeScript dan Vite 6.
-- **Routing**: React Router DOM v7 dengan pemisahan bundel berbasis rute (code-splitting) untuk skor performa tinggi.
-- **Styling**: Tailwind CSS dengan sistem desain taktil solid tanpa efek transparansi berlebih atau gradien acak.
-- **Ikon**: Phosphor Icons (@phosphor-icons/react) dengan bobot tebal (bold) untuk navigasi dan isi (fill) untuk penanda status aktif.
-- **Animasi Interaktif**: Framer Motion untuk transisi status terpicu (triggered interaction only, tanpa animasi berulang tak berujung).
-- **Computer Vision**: Model deteksi kecerdasan buatan yang sudah terpasang dan terkonfigurasi secara bawaan untuk mengenali 21 isyarat tangan BISINDO.
+Sesi latihan di `/lesson/:levelId` dan `/characters/practice/:category` menggabungkan lima jenis langkah sesuai tipe levelnya:
 
-### Privasi dan Keamanan Pengguna
-BisiGo menghormati privasi pengguna secara ketat:
-1. Aliran kamera web hanya diaktifkan saat pengguna berada pada tahap latihan kamera dan indikator visual kamera aktif menyala.
-2. Frame video diproses secara langsung (ephemeral) untuk inferensi model dan tidak pernah disimpan ke server permanen maupun database.
-3. Seluruh data kemajuan belajar dan preferensi disimpan secara lokal di peramban pengguna (localStorage).
+- Kartu telaah visual yang menampilkan ilustrasi vektor maskot chibi Rafael atau Kana (`ChibiSignDemonstrator`) beserta panduan posisi tangan dan konteks situasi.
+- Kuis skenario empat pilihan dengan pintasan keyboard angka `1` sampai `4` dan tombol `Enter` untuk memeriksa atau melanjutkan.
+- Kuis susun kalimat (`word-bank`) yang memutar urutan isyarat melalui `SentenceSignDemonstrator`, lalu meminta pengguna mengetuk kartu kata sesuai urutan yang diperagakan.
+- Praktik kamera satu isyarat dengan umpan balik kecocokan waktu nyata.
+- Praktik kamera kalimat berurutan (`chained-camera`) yang menampilkan bilah urutan slot dan memvalidasi setiap kata satu per satu sesuai urutan kalimat.
 
-## 6. Daftar 21 Isyarat BISINDO Terintegrasi
+Pada seluruh langkah kamera, tersedia tombol "Tidak Bisa Pakai Kamera Sekarang" sebagai jalur aksesibilitas agar pengguna atau perangkat tanpa webcam tetap dapat menyelesaikan level.
 
-| No | Kosakata BISINDO | Terjemahan Inggris | Unit | Kategori Gerakan |
-|:---|:---|:---|:---|:---|
-| 1 | Saya | I / Me | Unit 1 | Saya |
-| 2 | Makan | Eat | Unit 1 | Makan |
-| 3 | Minum | Drink | Unit 1 | Minum |
-| 4 | Tidur | Sleep | Unit 1 | Tidur |
-| 5 | Mandi | Bathe | Unit 1 | Mandi |
-| 6 | Duduk | Sit | Unit 1 | Duduk |
-| 7 | Berjalan | Walk | Unit 1 | Berjalan |
-| 8 | Berhenti | Stop | Unit 1 | berhenti |
-| 9 | Melihat | See / Look | Unit 1 | Melihat |
-| 10 | Bicara | Speak | Unit 1 | Bicara |
-| 11 | Membaca | Read | Unit 2 | Membaca |
-| 12 | Berpikir | Think | Unit 2 | Berpikir |
-| 13 | Berdoa | Pray | Unit 2 | Berdoa |
-| 14 | Bermain | Play | Unit 2 | Bermain |
-| 15 | Membuat | Make | Unit 2 | Membuat |
-| 16 | Menggambar | Draw | Unit 2 | Menggambar |
-| 17 | Menuangkan | Pour | Unit 2 | Menuangkan |
-| 18 | Mendorong | Push | Unit 2 | Mendorong |
-| 19 | Memeluk | Hug | Unit 2 | Memeluk |
-| 20 | Memukul | Hit | Unit 2 | Memukul |
-| 21 | Menangis | Cry | Unit 2 | Menangis |
+### Kamus 60 isyarat BISINDO
 
-## 7. Panduan Penggunaan dan Pengujian
+Halaman Kamus (`/dictionary`) memuat seluruh 60 isyarat (23 kata, 26 abjad, dan 11 angka). Pengguna dapat mencari berdasarkan nama isyarat, terjemahan, atau deskripsi gerakan, menyaring berdasarkan kategori (`Semua`, `Kata`, `Abjad`, `Angka`), membuka detail gerakan di modal, lalu langsung berpindah ke latihan terkait.
 
-### Prasyarat Lingkungan
-- Node.js versi 18 atau lebih baru.
-- npm versi 9 atau lebih baru.
+### Mode tamu, akun, dan sinkronisasi cloud
 
-### Langkah Menjalankan Aplikasi
-1. Buka terminal di direktori proyek:
-   ```bash
-   cd /path/to/BisiGo
-   ```
-2. Pasang dependensi:
+Seluruh kemajuan belajar (XP, level, streak harian, kalender aktivitas mingguan, kombo, level terbuka/selesai, dan penguasaan karakter) disimpan secara otomatis di `localStorage` pada kunci `bisigo_state`. Ketika variabel lingkungan Supabase dikonfigurasi, pengguna dapat mendaftar atau masuk dengan email dan kata sandi di `/auth` untuk menyinkronkan data ke tabel `learner_progress` yang dilindungi kebijakan Row Level Security (`supabase/schema.sql`). Apabila pengguna memulai dari mode tamu lalu membuat akun, progres dari sesi tamu akan digabungkan otomatis ke akun terdaftar.
+
+### Antarmuka dwibahasa, tema, dan audio adaptif
+
+Pengguna dapat mengganti bahasa antarmuka antara Bahasa Indonesia dan Bahasa Inggris kapan saja. Materi yang dipelajari tetap BISINDO; dalam mode Inggris, label ditampilkan bersama padanan maknanya, misalnya `Makan (Eat)` atau `Terima Kasih (Thank You)`. Aplikasi juga menyediakan tema terang dan gelap yang tersimpan antar sesi, dukungan pengurangan animasi (`prefers-reduced-motion`), serta mixer audio Web Audio API di `/settings` untuk mengatur volume Master, musik latar adaptif saat latihan kamera, dan efek suara tombol atau kombo.
+
+## Daftar 60 isyarat BISINDO
+
+Kosakata jalur belajar (23 kata):
+
+- Unit 1 (Perkenalan dan Identitas Diri): Saya, Kamu, Siapa, Laki-laki, Perempuan, Sahabat.
+- Unit 2 (Sopan Santun dan Konfirmasi): Terima Kasih, Sama-sama, Apa, Betul, Salah.
+- Unit 3 (Arah dan Lokasi): Mana, Kiri, Kanan, Atas, Bawah.
+- Unit 4 (Aktivitas, Keinginan, dan Perasaan): Ingin, Menulis, Lagi, Waktu, Cinta, Kuat, Hubungan.
+
+Kosakata halaman Huruf dan Angka (37 karakter):
+
+- Abjad (26 huruf): A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, T, U, V, W, X, Y, Z.
+- Angka (11 bilangan): Nol (0), Satu (1), Dua (2), Tiga (3), Empat (4), Lima (5), Enam (6), Tujuh (7), Delapan (8), Sembilan (9), Sepuluh (10).
+
+## Arsitektur deteksi kamera dan privasi
+
+Pipa deteksi di `src/ml/detector.ts` dan `src/ml/confirmation.ts` berjalan lokal di peramban menggunakan TensorFlow Lite WebAssembly (`public/ml/wasm/tflite_web_api_client.js`) pada mode single-thread SIMD CPU. Pendekatan ini tidak bergantung pada WebGL maupun server inferensi eksternal.
+
+Alur deteksi untuk setiap frame webcam bekerja sebagai berikut:
+
+1. Gerbang tangan dua tahap memeriksa apakah terdapat tangan yang valid menggunakan model lokal `public/ml/mediapipe/hand_detector.tflite` (BlazePalm 192x192) dan `public/ml/mediapipe/hand_landmarks_detector.tflite` (224x224, ambang keberadaan tangan `>= 0.42`). Jika tidak ada tangan terverifikasi, detektor langsung mengembalikan hasil kosong.
+2. Jika tangan terdeteksi, detektor isyarat SSD MobileNet sesuai kategori (`kata_v2.tflite`, `abjad_v2.tflite`, atau `angka_v2.tflite` di `public/ml/models/`) dijalankan pada area fokus tangan (`handRoi`), crop tengah, zoom tengah, dan cermin horizontal bila diperlukan.
+3. Prediksi disaring agar kotak deteksinya tumpang tindih dengan tangan terverifikasi, lalu dievaluasi dengan aturan dominasi lintas-crop (`selectCrossCropPredictions`) pada ambang keyakinan `0.58`.
+4. Untuk mencegah lonjakan satu frame yang keliru, isyarat baru dinyatakan cocok setelah lolos konfirmasi temporal (`stepSignConfirmation`) sebanyak 3 dari 4 frame beruntun sebagai kelas peringkat teratas.
+
+Seluruh frame kamera diproses sementara di memori peramban untuk inferensi dan tidak pernah direkam atau dikirim ke server.
+
+## Tech stack
+
+- Frontend: React 19, TypeScript 5.7, Vite 6, React Router DOM v7 (code-splitting per rute)
+- Styling dan UI: Tailwind CSS v3 (`darkMode: 'class'`), Framer Motion 12, Phosphor Icons, Canvas Confetti
+- Visi komputer dan audio: TensorFlow Lite WebAssembly lokal (`public/ml/wasm/`) dengan model `.tflite` di `public/ml/`, serta Web Audio API untuk efek suara dan musik adaptif
+- Autentikasi dan sinkronisasi data: Supabase (`@supabase/supabase-js`) dengan skema Postgres dan Row Level Security di `supabase/schema.sql` (opsional, aplikasi tetap berjalan penuh dengan penyimpanan lokal)
+- Pengujian: `node --experimental-strip-types --test` untuk tes unit dan Puppeteer Core dengan Mozilla Firefox headless (`webgl.disabled = true`) untuk tes E2E
+
+## Cara menjalankan secara lokal
+
+### Prasyarat
+
+- Node.js 18 atau lebih baru (disarankan Node.js 22+ untuk menjalankan skrip tes TypeScript bawaan)
+- npm 9 atau lebih baru
+
+### Menjalankan server pengembangan
+
+1. Pasang seluruh dependensi proyek:
    ```bash
    npm install
    ```
+2. Jika ingin mengaktifkan autentikasi dan sinkronisasi cloud Supabase, salin `.env.example` menjadi `.env.local`, isi `VITE_SUPABASE_URL` dan `VITE_SUPABASE_ANON_KEY`, lalu jalankan skema SQL di `supabase/schema.sql` pada SQL Editor proyek Supabase. Langkah ini opsional; tanpa `.env.local`, aplikasi berjalan dalam mode penyimpanan lokal.
 3. Jalankan server pengembangan lokal:
    ```bash
    npm run dev
    ```
-4. Buka tautan lokal yang ditampilkan (biasanya `http://localhost:3000` atau `http://localhost:5173`).
+4. Buka alamat yang ditampilkan Vite di terminal (secara bawaan dikonfigurasi pada `http://localhost:3000`).
 
-### Langkah Melakukan Build Produksi
-Untuk memastikan tidak ada kesalahan kompilasi dan bundel teroptimasi:
+### Memeriksa tipe, build produksi, dan tes
+
 ```bash
+npx tsc --noEmit
 npm run build
+npm test
+node tests/e2e/firefox_e2e.mjs
 ```
 
-### Panduan Pengujian untuk Dewan Juri
-1. **Menguji Tanpa Registrasi**: Klik tombol "Mulai Belajar (Mode Tamu)" di halaman beranda. Anda akan langsung diarahkan ke Jalur Belajar.
-2. **Menguji Sesi Latihan**: Klik simpul Level 1.1 ("Makan dan minum"). Anda akan melalui tahap telaah visual, kuis konteks, dan praktik kamera langsung.
-3. **Praktik Kamera Siap Pakai**: Sistem deteksi visi kecerdasan buatan telah terkonfigurasi secara bawaan dan siap digunakan secara langsung. Ketika webcam aktif dan Anda memperagakan isyarat tangan, sistem secara otomatis mendeteksi gerakan Anda.
-4. **Opsi Pengujian Tambahan**: Pada tahap kamera, tersedia juga tombol "Simulasikan Gerakan Benar" untuk pengujian verifikasi instan satu klik, serta tombol "Tidak Bisa Pakai Kamera" jika perangkat peramban tidak memiliki akses webcam.
+## Pengujian dan evaluasi deteksi
+
+Verifikasi teknis terakhir pada bundel produksi `dist/` mencatat hasil berikut:
+
+- Tes unit (`npm test`): 26/26 pengujian lulus, mencakup validasi struktur kurikulum 4 unit dan 60 isyarat (`tests/curriculum.test.ts`), logika word-bank dan kamera berurutan (`tests/exerciseLogic.test.ts`), kurva XP, streak, dan kombo (`tests/progression.test.ts`), konfirmasi temporal multi-frame (`tests/signConfirmation.test.ts`), migrasi `localStorage` versi lama (`tests/stateMigration.test.ts`), serta logika penggabungan data cloud (`tests/supabaseSync.test.ts`).
+- Kompilasi dan build (`npx tsc --noEmit && npm run build`): lulus tanpa galat tipe maupun galat bundling.
+- Tes E2E peramban (`node tests/e2e/firefox_e2e.mjs`): 7/7 skenario lulus pada Mozilla Firefox headless dengan `webgl.disabled = true`, memverifikasi tampilan 4 unit `/learn`, alur latihan Unit 1 (`word-bank` salah dan benar serta `chained-camera`), halaman `/characters`, inferensi lokal TFLite WASM, mode terang dan gelap tanpa error konsol, serta migrasi state lama.
+- Tolok ukur pengenalan isyarat (`tests/eval/evaluate_recognition.mjs`, rincian lengkap di `RECOGNITION_REPORT.md`): penambahan gerbang tangan dua tahap dan dominasi lintas-crop menurunkan false accept pada 40 citra negatif tanpa tangan dari 75,0% menjadi 0,0%, mempertahankan recall 54/55 (98,2%) pada citra referensi asli, cermin, dan skala kecil, menekan salah-kelas antar pasangan pada citra asli menjadi 1/1.156 (0,09%, disebabkan berkas referensi `D.jpg` yang identik dengan `O.jpg`), dengan rata-rata waktu siklus 106,2 ms pada CPU WASM Firefox.
+
+## Panduan pengujian untuk dewan juri
+
+1. Dari halaman beranda (`/`), penguji dapat langsung mencoba kuis tebak isyarat interaktif, lalu menekan "MULAI BELAJAR (GUEST)" untuk masuk ke jalur belajar tanpa perlu mendaftar.
+2. Di halaman `/learn`, buka simpul Level `1.1` ("Kata Ganti & Tanya Siapa") untuk mencoba alur telaah visual, kuis konteks, dan praktik kamera. Buka Level `1.3` ("Rangkai Kalimat Perkenalan") untuk menguji latihan susun kalimat (`word-bank`) dan kamera berurutan (`chained-camera`).
+3. Buka menu "HURUF & ANGKA" (`/characters`) untuk memeriksa tab Abjad (26 huruf), tab Angka (11 angka), tombol Tips, serta latihan per karakter.
+4. Buka "KAMUS ISYARAT" (`/dictionary`) untuk menguji pencarian, filter kategori, dan dialog panduan detail.
+5. Buka "PENGATURAN" (`/settings`) untuk mengganti bahasa (`ID`/`EN`), tema terang/gelap, mixer audio, izin kamera, atau mereset progres belajar.
+6. Apabila perangkat pengujian tidak dilengkapi webcam atau akses kamera belum diizinkan, gunakan tombol "Tidak Bisa Pakai Kamera Sekarang" di bawah bingkai kamera untuk melanjutkan ke tahap berikutnya.
+
+## Transparansi penggunaan AI dan keamanan
+
+Pengembangan BisiGo memanfaatkan bantuan alat AI untuk penyusunan kode antarmuka, pengujian otomatis, serta integrasi model deteksi tangan dan isyarat lokal. Seluruh kode telah diperiksa melalui kompilasi TypeScript ketat, tes unit, tes E2E, dan audit alur kamera. Data pengguna dan frame video tidak disimpan di server eksternal, kunci kredensial tidak disimpan di repositori (`.env.*` dikecualikan lewat `.gitignore`), dan akses data akun pada Supabase dibatasi per pengguna menggunakan Row Level Security (`auth.uid() = user_id`).

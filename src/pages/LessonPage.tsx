@@ -57,7 +57,18 @@ import {
   SpeakerSlash,
   Crown,
   Sparkle,
+  DeviceMobileCamera,
 } from '@phosphor-icons/react';
+
+const MOBILE_CAM_TIP_KEY = 'bisigo_mobile_cam_tip_ack';
+
+const isMobileDevice = (): boolean => {
+  if (typeof window === 'undefined') return false;
+  const uaMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(window.navigator.userAgent);
+  const coarseSmall =
+    Boolean(window.matchMedia?.('(pointer: coarse)').matches) && window.innerWidth < 900;
+  return uaMobile || coarseSmall;
+};
 
 const getCharacterForSign = (sign: SignData): 'rafael' | 'kana' => {
   if (sign.unitId === 'unit-1' || sign.unitId === 'unit-3' || sign.modelCategory === 'abjad') {
@@ -246,6 +257,14 @@ export const LessonPage: React.FC = () => {
   const [inferenceError, setInferenceError] = useState<string | null>(null);
   const [detectionSuccess, setDetectionSuccess] = useState(false);
   const [showCameraHint, setShowCameraHint] = useState(true);
+  const [showMobileCamModal, setShowMobileCamModal] = useState(false);
+  const mobileCamTipAckedRef = useRef<boolean>((() => {
+    try {
+      return typeof window !== 'undefined' && sessionStorage.getItem(MOBILE_CAM_TIP_KEY) === '1';
+    } catch {
+      return false;
+    }
+  })());
 
   // Completion modal state
   const [isCompletedModalOpen, setIsCompletedModalOpen] = useState(false);
@@ -608,6 +627,27 @@ export const LessonPage: React.FC = () => {
     }
   };
 
+  const enterCameraStep = () => {
+    if (isMobileDevice() && !mobileCamTipAckedRef.current) {
+      setShowMobileCamModal(true);
+      return;
+    }
+    void startWebcam(false);
+  };
+
+  const acknowledgeMobileCamTip = (startCam = true) => {
+    mobileCamTipAckedRef.current = true;
+    try {
+      sessionStorage.setItem(MOBILE_CAM_TIP_KEY, '1');
+    } catch {
+      // Ignore storage restrictions
+    }
+    setShowMobileCamModal(false);
+    if (startCam) {
+      void startWebcam(true);
+    }
+  };
+
   // Initialize or reset exercise state when currentStepIndex or step changes
   useEffect(() => {
     setSelectedOption(null);
@@ -637,10 +677,11 @@ export const LessonPage: React.FC = () => {
     }
 
     if (currentStep?.type === 'camera' || currentStep?.type === 'chained-camera') {
-      void startWebcam(false);
+      enterCameraStep();
       return undefined;
     }
 
+    setShowMobileCamModal(false);
     stopWebcam();
     return undefined;
   }, [currentStepIndex, currentStep?.id, currentStep?.type]);
@@ -648,7 +689,7 @@ export const LessonPage: React.FC = () => {
   // Keyboard shortcut listener for Quiz options (1, 2, 3, 4) and Enter to check/advance
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (isCompletedModalOpen) return;
+      if (isCompletedModalOpen || showMobileCamModal) return;
 
       if (comboSpotlight) {
         if (e.key === 'Enter' || e.key === 'Escape' || e.key === ' ') {
@@ -695,7 +736,7 @@ export const LessonPage: React.FC = () => {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [currentStep, quizChecked, isAnswerCorrect, selectedOption, selectedWordIndices, detectionSuccess, isCompletedModalOpen, comboSpotlight]);
+  }, [currentStep, quizChecked, isAnswerCorrect, selectedOption, selectedWordIndices, detectionSuccess, isCompletedModalOpen, comboSpotlight, showMobileCamModal]);
 
   // Apply detection predictions to UI state for single-sign camera or chained-camera
   const applyDetectionResponse = (preds: RoboflowPrediction[], handOk: boolean): boolean => {
@@ -889,7 +930,7 @@ export const LessonPage: React.FC = () => {
           : null
       );
       if (nextStep && (nextStep.type === 'camera' || nextStep.type === 'chained-camera')) {
-        void startWebcam(false);
+        enterCameraStep();
       }
       setCurrentStepIndex(prev => prev + 1);
     } else {
@@ -995,9 +1036,9 @@ export const LessonPage: React.FC = () => {
     : 'rafael';
 
   return (
-    <div className="h-screen flex flex-col justify-between bg-white dark:bg-[#0F172A] overflow-hidden select-none transition-colors duration-200 relative">
+    <div className="h-[100dvh] flex flex-col justify-between bg-white dark:bg-[#0F172A] overflow-x-clip overflow-y-hidden select-none transition-colors duration-200 relative">
       {/* 1. TOP PROGRESS BAR HEADER (max-w-4xl mx-auto) */}
-      <header className="max-w-4xl w-full mx-auto px-6 pt-6 sm:pt-8 flex items-center gap-3 sm:gap-4 shrink-0 relative z-20">
+      <header className="max-w-4xl w-full mx-auto px-3.5 sm:px-6 pt-3.5 sm:pt-6 pb-2 flex items-center gap-2 sm:gap-4 shrink-0 relative z-20">
         <button
           type="button"
           onClick={() => {
@@ -1005,15 +1046,15 @@ export const LessonPage: React.FC = () => {
             stopWebcam();
             navigate(exitRoute);
           }}
-          className="p-1 text-[#94A3B8] dark:text-[#64748B] hover:text-[#64748B] dark:hover:text-[#F8FAFC] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1A8CFF] rounded-xl"
+          className="p-1.5 text-[#94A3B8] dark:text-[#64748B] hover:text-[#64748B] dark:hover:text-[#F8FAFC] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1A8CFF] rounded-xl shrink-0"
           aria-label={t('Keluar dari sesi latihan', 'Exit practice session')}
         >
-          <X size={26} weight="bold" />
+          <X size={24} weight="bold" />
         </button>
 
         {/* Dynamic Combo-Heated Progress Bar */}
         <div
-          className={`flex-1 h-4 bg-[#E2E8F0] dark:bg-[#1E293B] rounded-full overflow-hidden p-0.5 relative transition-shadow duration-300 ${
+          className={`flex-1 min-w-[48px] h-3.5 sm:h-4 bg-[#E2E8F0] dark:bg-[#1E293B] rounded-full overflow-hidden p-0.5 relative transition-shadow duration-300 ${
             isComboBlazing
               ? 'ring-2 ring-[#FF9600]/45 shadow-[0_0_16px_rgba(255,150,0,0.45)]'
               : isComboWarm
@@ -1051,7 +1092,7 @@ export const LessonPage: React.FC = () => {
               transition={{ type: 'spring', stiffness: 560, damping: 18 }}
               title={t(`Rekor kombo terbaik: ${bestCombo}x`, `All-time best combo: ${bestCombo}x`)}
               aria-label={t(`Kombo ${currentCombo} kali berturut-turut`, `${currentCombo}x answer combo`)}
-              className={`px-2.5 py-1 rounded-xl border-2 font-black text-xs sm:text-sm flex items-center gap-1 shrink-0 ${
+              className={`px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-xl border-2 font-black text-xs sm:text-sm flex items-center gap-1 shrink-0 ${
                 isComboBlazing
                   ? 'bg-[#FFF3E0] dark:bg-[#FF9600]/20 border-[#FF9600] text-[#E65100] dark:text-[#FFB74D] shadow-[0_2px_0_#CC7800]'
                   : isComboWarm
@@ -1060,7 +1101,7 @@ export const LessonPage: React.FC = () => {
               }`}
             >
               <Flame
-                size={16}
+                size={15}
                 weight="fill"
                 className={
                   isComboBlazing
@@ -1079,23 +1120,25 @@ export const LessonPage: React.FC = () => {
           type="button"
           onClick={() => toggleAudioMute()}
           aria-label={audioMuted ? t('Nyalakan suara', 'Unmute audio') : t('Bisukan suara', 'Mute audio')}
-          className="p-2 rounded-xl border-2 border-[#E2E8F0] dark:border-[#334155] bg-[#F8FAFC] dark:bg-[#1E293B] text-[#64748B] dark:text-[#94A3B8] hover:text-[#1A8CFF] dark:hover:text-[#60B2FF] transition-colors cursor-pointer"
+          className="p-2 rounded-xl border-2 border-[#E2E8F0] dark:border-[#334155] bg-[#F8FAFC] dark:bg-[#1E293B] text-[#64748B] dark:text-[#94A3B8] hover:text-[#1A8CFF] dark:hover:text-[#60B2FF] transition-colors cursor-pointer shrink-0"
         >
           {audioMuted ? <SpeakerSlash size={18} weight="bold" /> : <SpeakerHigh size={18} weight="fill" />}
         </button>
 
-        <ThemeToggle compact />
+        <div className="shrink-0">
+          <ThemeToggle compact />
+        </div>
 
         {/* Transient Floating Feedback Pop (+Combo / +Bonus XP) */}
         <AnimatePresence>
           {floatingPop && (
             <motion.div
               key={floatingPop.id}
-              initial={{ opacity: 0, y: 12, scale: 0.78 }}
-              animate={{ opacity: 1, y: -6, scale: 1.04 }}
-              exit={{ opacity: 0, y: -26, scale: 0.94 }}
+              initial={{ opacity: 0, y: 10, scale: 0.78 }}
+              animate={{ opacity: 1, y: -2, scale: 1.02 }}
+              exit={{ opacity: 0, y: -18, scale: 0.94 }}
               transition={{ type: 'spring', stiffness: 460, damping: 24 }}
-              className={`pointer-events-none absolute -bottom-8 left-1/2 -translate-x-1/2 px-3.5 py-1 rounded-full font-black text-xs tracking-wide border-2 shadow-md whitespace-nowrap ${
+              className={`pointer-events-none absolute -bottom-7 left-1/2 -translate-x-1/2 px-3 py-0.5 sm:px-3.5 sm:py-1 rounded-full font-black text-[11px] sm:text-xs tracking-wide border-2 shadow-md whitespace-nowrap max-w-[calc(100vw-2rem)] truncate ${
                 floatingPop.tone === 'fire'
                   ? 'bg-[#FF9600] border-[#CC7800] text-white'
                   : floatingPop.tone === 'gold'
@@ -1115,35 +1158,39 @@ export const LessonPage: React.FC = () => {
           <motion.div
             key={`toast-${comboToast.milestone.combo}-${comboToast.bounceKey}`}
             data-testid="mascot-combo-toast"
-            initial={{ opacity: 0, y: -16, scale: 0.9 }}
+            initial={{ opacity: 0, y: -14, scale: 0.92 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -12, scale: 0.92 }}
+            exit={{ opacity: 0, y: -10, scale: 0.94 }}
             transition={{ type: 'spring', stiffness: 480, damping: 26 }}
-            className="pointer-events-none fixed top-20 left-1/2 -translate-x-1/2 z-30 w-[calc(100%-2rem)] max-w-sm"
+            className="pointer-events-none fixed top-14 sm:top-20 left-1/2 -translate-x-1/2 z-30 w-[calc(100%-1.5rem)] max-w-[340px] sm:max-w-sm"
           >
-            <div className="bg-white dark:bg-[#1E293B] border-2 border-[#FFC800] shadow-[0_6px_0_#E5B400] rounded-2xl px-4 py-2.5 flex items-center gap-3">
-              <Mascot
-                directions={
-                  comboToast.character === 'rafael'
-                    ? '/mascots/rafael-directions.webp'
-                    : '/mascots/kana-directions.webp'
-                }
-                reactions={
-                  comboToast.character === 'rafael'
-                    ? '/mascots/rafael-reactions.webp'
-                    : '/mascots/kana-reactions.webp'
-                }
-                size={64}
-                label={comboToast.character === 'rafael' ? 'Rafael' : 'Kana'}
-                forcedReaction={comboToast.milestone.reaction}
-                bounceKey={comboToast.bounceKey}
-              />
-              <div className="min-w-0">
+            <div className="bg-white dark:bg-[#1E293B] border-2 border-[#FFC800] shadow-[0_6px_0_#E5B400] rounded-2xl px-3 sm:px-4 py-2 sm:py-2.5 flex items-center gap-2.5 sm:gap-3">
+              <div className="shrink-0">
+                <Mascot
+                  directions={
+                    comboToast.character === 'rafael'
+                      ? '/mascots/rafael-directions.webp'
+                      : '/mascots/kana-directions.webp'
+                  }
+                  reactions={
+                    comboToast.character === 'rafael'
+                      ? '/mascots/rafael-reactions.webp'
+                      : '/mascots/kana-reactions.webp'
+                  }
+                  size={52}
+                  label={comboToast.character === 'rafael' ? 'Rafael' : 'Kana'}
+                  forcedReaction={comboToast.milestone.reaction}
+                  bounceKey={comboToast.bounceKey}
+                />
+              </div>
+              <div className="min-w-0 flex-1">
                 <span className="inline-flex items-center gap-1 text-[11px] font-black uppercase tracking-wider text-[#B58100] dark:text-[#FFD43B]">
-                  <Sparkle size={13} weight="fill" />
-                  {language === 'en' ? comboToast.milestone.titleEn : comboToast.milestone.titleId}
+                  <Sparkle size={13} weight="fill" className="shrink-0" />
+                  <span className="truncate">
+                    {language === 'en' ? comboToast.milestone.titleEn : comboToast.milestone.titleId}
+                  </span>
                 </span>
-                <p className="text-xs font-extrabold text-[#1E293B] dark:text-[#F8FAFC] leading-snug mt-0.5">
+                <p className="text-xs font-extrabold text-[#1E293B] dark:text-[#F8FAFC] leading-snug mt-0.5 break-words">
                   {language === 'en' ? comboToast.milestone.subtitleEn : comboToast.milestone.subtitleId}
                 </p>
               </div>
@@ -1166,27 +1213,26 @@ export const LessonPage: React.FC = () => {
               playSfx('click');
               setComboSpotlight(null);
             }}
-            className="fixed inset-0 z-40 flex items-center justify-center p-4 bg-black/45 dark:bg-black/65 backdrop-blur-[2px]"
+            className="fixed inset-0 z-40 flex items-center justify-center p-3 sm:p-4 bg-black/45 dark:bg-black/65 backdrop-blur-[2px]"
             role="status"
             aria-live="polite"
           >
             <motion.div
-              initial={{ opacity: 0, scale: 0.78, y: 24 }}
+              initial={{ opacity: 0, scale: 0.84, y: 18 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.9, y: 12 }}
+              exit={{ opacity: 0, scale: 0.92, y: 10 }}
               transition={{ type: 'spring', stiffness: 460, damping: 24 }}
               onClick={e => e.stopPropagation()}
-              className="w-full max-w-sm bg-white dark:bg-[#1E293B] rounded-3xl border-4 border-[#FF9600] shadow-[0_10px_0_#CC7800] p-6 text-center space-y-4"
+              className="w-full max-w-[340px] sm:max-w-sm max-h-[calc(100dvh-2rem)] overflow-y-auto bg-white dark:bg-[#1E293B] rounded-3xl border-4 border-[#FF9600] shadow-[0_8px_0_#CC7800] p-4 sm:p-6 text-center space-y-3 sm:space-y-4"
             >
-              <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#FFF3E0] dark:bg-[#FF9600]/20 border-2 border-[#FF9600] text-[#E65100] dark:text-[#FFB74D] font-black text-xs uppercase tracking-wider">
-                <Flame size={16} weight="fill" className="text-[#FF6B00]" />
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FFF3E0] dark:bg-[#FF9600]/20 border-2 border-[#FF9600] text-[#E65100] dark:text-[#FFB74D] font-black text-xs uppercase tracking-wider">
+                <Flame size={15} weight="fill" className="text-[#FF6B00] shrink-0" />
                 <span>
                   {comboSpotlight.milestone.combo}x {t('BERUNTUN!', 'IN A ROW!')}
                 </span>
               </div>
 
-              <div className="relative flex justify-center py-1">
-                <div className="absolute inset-0 m-auto w-36 h-36 rounded-full bg-gradient-to-tr from-[#FFC800]/25 via-[#FF9600]/20 to-[#1A8CFF]/20 blur-md pointer-events-none" />
+              <div className="flex justify-center py-0.5">
                 <Mascot
                   directions={
                     comboSpotlight.character === 'rafael'
@@ -1198,7 +1244,7 @@ export const LessonPage: React.FC = () => {
                       ? '/mascots/rafael-reactions.webp'
                       : '/mascots/kana-reactions.webp'
                   }
-                  size={148}
+                  size={112}
                   label={comboSpotlight.character === 'rafael' ? 'Rafael' : 'Kana'}
                   forcedReaction={comboSpotlight.milestone.reaction}
                   bounceKey={comboSpotlight.bounceKey}
@@ -1206,14 +1252,14 @@ export const LessonPage: React.FC = () => {
               </div>
 
               {/* Speech Bubble from Mascot */}
-              <div className="relative bg-[#FFF8DB] dark:bg-[#162032] border-2 border-[#FFC800] rounded-2xl p-4 space-y-1.5">
+              <div className="relative bg-[#FFF8DB] dark:bg-[#162032] border-2 border-[#FFC800] rounded-2xl p-3.5 sm:p-4 space-y-1.5">
                 <div className="absolute -top-2.5 left-1/2 -translate-x-1/2 w-4 h-4 bg-[#FFF8DB] dark:bg-[#162032] border-t-2 border-l-2 border-[#FFC800] rotate-45" />
-                <h3 className="font-black text-2xl text-[#1E293B] dark:text-[#F8FAFC]">
+                <h3 className="font-black text-xl sm:text-2xl text-[#1E293B] dark:text-[#F8FAFC] leading-tight">
                   {language === 'en'
                     ? comboSpotlight.milestone.titleEn
                     : comboSpotlight.milestone.titleId}
                 </h3>
-                <p className="text-sm font-extrabold text-[#64748B] dark:text-[#94A3B8]">
+                <p className="text-xs sm:text-sm font-extrabold text-[#64748B] dark:text-[#94A3B8] leading-snug">
                   {language === 'en'
                     ? comboSpotlight.milestone.subtitleEn
                     : comboSpotlight.milestone.subtitleId}
@@ -1242,28 +1288,28 @@ export const LessonPage: React.FC = () => {
       </AnimatePresence>
 
       {/* 2. CENTER INTERACTIVE STAGE (max-w-2xl mx-auto) */}
-      <main className="flex-1 max-w-2xl w-full mx-auto px-6 py-4 flex flex-col overflow-y-auto">
+      <main className="flex-1 min-h-0 max-w-2xl w-full mx-auto px-4 sm:px-6 py-3 sm:py-4 flex flex-col overflow-y-auto overflow-x-clip">
         {currentStep && (
           <div className={`w-full my-auto ${shakeActive ? 'animate-shake' : ''}`}>
             {/* STAGE 1: SIGN STUDY INTRODUCTION */}
             {currentStep.type === 'study' && (
-              <div className="space-y-6 text-center animate-fadeIn">
+              <div className="space-y-4 sm:space-y-6 text-center animate-fadeIn">
                 <div>
-                  <span className="bg-[#E6F3FF] dark:bg-[#1A8CFF]/15 text-[#0066CC] dark:text-[#60B2FF] border-2 border-[#1A8CFF] px-3.5 py-1.5 rounded-xl font-black text-xs uppercase tracking-wider inline-block">
+                  <span className="bg-[#E6F3FF] dark:bg-[#1A8CFF]/15 text-[#0066CC] dark:text-[#60B2FF] border-2 border-[#1A8CFF] px-3 py-1 sm:px-3.5 sm:py-1.5 rounded-xl font-black text-xs uppercase tracking-wider inline-block">
                     {isCharacterPractice
                       ? characterCategory === 'abjad'
                         ? t('KARAKTER ABJAD', 'ALPHABET CHARACTER')
                         : t('KARAKTER ANGKA', 'NUMBER CHARACTER')
                       : t('ISYARAT BARU', 'NEW SIGN')}
                   </span>
-                  <h1 className="text-3xl sm:text-4xl font-black text-[#1E293B] dark:text-[#F8FAFC] mt-2">
+                  <h1 className="text-2xl sm:text-4xl font-black text-[#1E293B] dark:text-[#F8FAFC] mt-2 leading-tight">
                     {formatSignLabel(currentStep.sign, language)}
                   </h1>
                 </div>
 
                 {/* Gesture Illustration Card */}
                 <div className="flex justify-center">
-                  <div className="p-4 bg-[#F8FAFC] dark:bg-[#1E293B] border-2 border-[#E2E8F0] dark:border-[#334155] rounded-3xl shadow-[0_4px_0_#CBD5E1] dark:shadow-[0_4px_0_#070B14] flex flex-col items-center gap-3 w-full max-w-sm">
+                  <div className="p-3 sm:p-4 bg-[#F8FAFC] dark:bg-[#1E293B] border-2 border-[#E2E8F0] dark:border-[#334155] rounded-3xl shadow-[0_4px_0_#CBD5E1] dark:shadow-[0_4px_0_#070B14] flex flex-col items-center gap-3 w-full max-w-sm">
                     <ChibiSignDemonstrator
                       character={getCharacterForSign(currentStep.sign)}
                       signClass={currentStep.sign.roboflowClass}
@@ -1273,12 +1319,12 @@ export const LessonPage: React.FC = () => {
                 </div>
 
                 {/* Speech-Bubble Hint Box with top triangle */}
-                <div className="relative bg-white dark:bg-[#1E293B] border-2 border-[#E2E8F0] dark:border-[#334155] rounded-2xl p-5 shadow-[0_4px_0_#CBD5E1] dark:shadow-[0_4px_0_#070B14] text-left max-w-lg mx-auto">
+                <div className="relative bg-white dark:bg-[#1E293B] border-2 border-[#E2E8F0] dark:border-[#334155] rounded-2xl p-4 sm:p-5 shadow-[0_4px_0_#CBD5E1] dark:shadow-[0_4px_0_#070B14] text-left max-w-lg mx-auto">
                   <div className="absolute -top-2.5 left-8 w-4 h-4 bg-white dark:bg-[#1E293B] border-t-2 border-l-2 border-[#E2E8F0] dark:border-[#334155] rotate-45" />
                   <span className="text-[11px] font-black text-[#94A3B8] dark:text-[#64748B] uppercase tracking-wider block mb-1">
                     {t('PANDUAN GERAKAN:', 'GESTURE GUIDE:')}
                   </span>
-                  <p className="text-base font-extrabold text-[#1E293B] dark:text-[#F8FAFC] leading-relaxed">
+                  <p className="text-sm sm:text-base font-extrabold text-[#1E293B] dark:text-[#F8FAFC] leading-relaxed">
                     {language === 'en' ? currentStep.sign.hintEn : currentStep.sign.hintId}
                   </p>
                   {currentStep.sign.scenarioId && (
@@ -1297,15 +1343,15 @@ export const LessonPage: React.FC = () => {
 
             {/* STAGE 2: MULTIPLE CHOICE QUIZ */}
             {currentStep.type === 'quiz' && (
-              <div className="space-y-6 animate-fadeIn">
+              <div className="space-y-4 sm:space-y-6 animate-fadeIn">
                 <div>
-                  <h2 className="text-2xl sm:text-3xl font-black text-[#1E293B] dark:text-[#F8FAFC]">
+                  <h2 className="text-xl sm:text-3xl font-black text-[#1E293B] dark:text-[#F8FAFC] leading-tight">
                     {t('Pilih arti atau isyarat yang tepat', 'Select the correct sign or meaning')}
                   </h2>
                 </div>
 
                 {/* Prompt Question Box */}
-                <div className="flex items-center gap-4 p-4 rounded-2xl border-2 border-[#E2E8F0] dark:border-[#334155] bg-[#F8FAFC] dark:bg-[#1E293B]">
+                <div className="flex items-center gap-3 sm:gap-4 p-3.5 sm:p-4 rounded-2xl border-2 border-[#E2E8F0] dark:border-[#334155] bg-[#F8FAFC] dark:bg-[#1E293B]">
                   <ChibiSignDemonstrator
                     character={getCharacterForSign(currentStep.sign)}
                     signClass={currentStep.sign.roboflowClass}
@@ -1316,18 +1362,18 @@ export const LessonPage: React.FC = () => {
                       `BISINDO sign demonstration by ${getCharacterForSign(currentStep.sign) === 'rafael' ? 'Rafael' : 'Kana'}`
                     )}
                   />
-                  <div>
+                  <div className="min-w-0 flex-1">
                     <span className="text-[11px] font-black uppercase text-[#94A3B8] dark:text-[#64748B] tracking-wide block">
                       {t('SKENARIO PENGGUNAAN', 'SITUATION')}
                     </span>
-                    <p className="text-base font-black text-[#1E293B] dark:text-[#F8FAFC] mt-0.5">
+                    <p className="text-sm sm:text-base font-black text-[#1E293B] dark:text-[#F8FAFC] mt-0.5 break-words">
                       {language === 'en' ? currentStep.questionEn : currentStep.questionId}
                     </p>
                   </div>
                 </div>
 
                 {/* 2x2 Grid of Tactile Option Cards with keyboard badges (1, 2, 3, 4) */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-3.5 pt-1">
                   {currentStep.options?.map((option, idx) => {
                     const isSelected = selectedOption === option;
                     let status: 'default' | 'selected' | 'correct' | 'wrong' = 'default';
@@ -1351,7 +1397,7 @@ export const LessonPage: React.FC = () => {
                         status={status}
                         disabled={quizChecked}
                         onClick={() => setSelectedOption(option)}
-                        className="text-base font-black py-4"
+                        className="text-sm sm:text-base font-black py-3.5 sm:py-4"
                       >
                         <span>{option}</span>
                       </DuoCard>
@@ -1363,12 +1409,12 @@ export const LessonPage: React.FC = () => {
 
             {/* STAGE 2B: WORD-BANK SENTENCE QUIZ */}
             {currentStep.type === 'word-bank' && currentStep.sentence && (
-              <div className="space-y-4 animate-fadeIn">
+              <div className="space-y-3.5 sm:space-y-4 animate-fadeIn">
                 <div>
                   <span className="bg-[#E6F3FF] dark:bg-[#1A8CFF]/15 text-[#0066CC] dark:text-[#60B2FF] border-2 border-[#1A8CFF] px-3 py-1 rounded-xl font-black text-xs uppercase tracking-wider inline-block">
                     {t('SUSUN KALIMAT BISINDO', 'BUILD THE SENTENCE')}
                   </span>
-                  <h2 className="text-2xl sm:text-3xl font-black text-[#1E293B] dark:text-[#F8FAFC] mt-1.5">
+                  <h2 className="text-xl sm:text-3xl font-black text-[#1E293B] dark:text-[#F8FAFC] mt-1.5 leading-tight">
                     {t('Susun urutan isyarat yang diperagakan', 'Arrange the demonstrated signs in order')}
                   </h2>
                 </div>
@@ -1485,16 +1531,16 @@ export const LessonPage: React.FC = () => {
 
             {/* STAGE 3: LIVE CAMERA PRACTICE (SINGLE SIGN OR CHAINED SENTENCE) */}
             {(currentStep.type === 'camera' || currentStep.type === 'chained-camera') && activeTargetSign && (
-              <div className="space-y-4 animate-fadeIn">
+              <div className="space-y-3 sm:space-y-4 animate-fadeIn">
                 {/* Header Challenge */}
-                <div className="flex items-center justify-between gap-3 flex-wrap">
-                  <div>
-                    <span className="bg-[#FFF8DB] dark:bg-[#FFC800]/15 text-[#E5B400] dark:text-[#FFD43B] border-2 border-[#FFC800] px-3 py-1 rounded-xl font-black text-xs uppercase tracking-wider inline-block">
+                <div className="flex items-start sm:items-center justify-between gap-2.5 sm:gap-3 flex-wrap">
+                  <div className="min-w-0 flex-1">
+                    <span className="bg-[#FFF8DB] dark:bg-[#FFC800]/15 text-[#E5B400] dark:text-[#FFD43B] border-2 border-[#FFC800] px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-xl font-black text-[11px] sm:text-xs uppercase tracking-wider inline-block">
                       {currentStep.type === 'chained-camera'
                         ? t('PRAKTIK KALIMAT BERURUTAN', 'CHAINED SENTENCE PRACTICE')
                         : t('PRAKTIK KAMERA LANGSUNG', 'LIVE CAMERA PRACTICE')}
                     </span>
-                    <h2 className="text-2xl sm:text-3xl font-black text-[#1E293B] dark:text-[#F8FAFC] mt-1">
+                    <h2 className="text-xl sm:text-3xl font-black text-[#1E293B] dark:text-[#F8FAFC] mt-1 leading-tight break-words">
                       {currentStep.type === 'chained-camera' ? (
                         <>
                           {detectionSuccess ? (
@@ -1530,9 +1576,9 @@ export const LessonPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setShowCameraHint(prev => !prev)}
-                    className="p-2 rounded-xl text-[#1A8CFF] dark:text-[#60B2FF] bg-[#E6F3FF] dark:bg-[#1A8CFF]/15 border-2 border-[#1A8CFF] font-black text-xs flex items-center gap-1.5 cursor-pointer"
+                    className="p-2 rounded-xl text-[#1A8CFF] dark:text-[#60B2FF] bg-[#E6F3FF] dark:bg-[#1A8CFF]/15 border-2 border-[#1A8CFF] font-black text-xs flex items-center gap-1.5 cursor-pointer shrink-0"
                   >
-                    <Info size={18} weight="bold" />
+                    <Info size={16} weight="bold" className="shrink-0" />
                     <span>{showCameraHint ? t('Tutup Bantuan', 'Hide Guide') : t('Lihat Bantuan', 'Show Guide')}</span>
                   </button>
                 </div>
@@ -1541,7 +1587,7 @@ export const LessonPage: React.FC = () => {
                 {currentStep.type === 'chained-camera' && chainedState && (
                   <div
                     data-testid="chained-sequence-bar"
-                    className="p-3 rounded-2xl border-2 border-[#E2E8F0] dark:border-[#334155] bg-[#F8FAFC] dark:bg-[#1E293B] flex flex-wrap items-center justify-center gap-2"
+                    className="p-2.5 sm:p-3 rounded-2xl border-2 border-[#E2E8F0] dark:border-[#334155] bg-[#F8FAFC] dark:bg-[#1E293B] flex flex-wrap items-center justify-center gap-1.5 sm:gap-2"
                   >
                     {chainedState.expectedSigns.map((signLabel, idx) => {
                       const isDone = Boolean(chainedState.completedSlots[idx]);
@@ -1551,7 +1597,7 @@ export const LessonPage: React.FC = () => {
                           <div
                             data-testid={`chained-slot-${idx}`}
                             data-slot-status={isDone ? 'completed' : isActive ? 'active' : 'pending'}
-                            className={`px-3 py-1.5 rounded-xl font-black text-xs uppercase tracking-wide border-2 flex items-center gap-1.5 transition-all ${
+                            className={`px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl font-black text-[11px] sm:text-xs uppercase tracking-wide border-2 flex items-center gap-1.5 transition-all ${
                               isDone
                                 ? 'bg-[#E6FCF5] dark:bg-[#0B2B23] text-[#0CA678] dark:text-[#38D9A9] border-[#12B886] shadow-[0_2px_0_#0CA678]'
                                 : isActive
@@ -1566,7 +1612,7 @@ export const LessonPage: React.FC = () => {
                           </div>
                           {idx < chainedState.expectedSigns.length - 1 && (
                             <ArrowRight
-                              size={16}
+                              size={14}
                               weight="bold"
                               className="text-[#94A3B8] dark:text-[#64748B] shrink-0"
                               aria-hidden="true"
@@ -1593,21 +1639,42 @@ export const LessonPage: React.FC = () => {
 
                 {/* Collapsible Gesture Guide */}
                 {showCameraHint && (
-                  <div className="p-3.5 rounded-2xl border-2 border-[#E2E8F0] dark:border-[#334155] bg-[#F8FAFC] dark:bg-[#1E293B]">
-                    <div className="flex items-center gap-3">
+                  <div className="p-3 sm:p-3.5 rounded-2xl border-2 border-[#E2E8F0] dark:border-[#334155] bg-[#F8FAFC] dark:bg-[#1E293B]">
+                    <div className="flex items-center gap-3 min-w-0">
                       <ChibiSignDemonstrator
                         character={getCharacterForSign(activeTargetSign)}
                         signClass={activeTargetSign.roboflowClass}
                         size="sm"
                         className="shrink-0"
                       />
-                      <div className="flex-1">
-                        <p className="text-xs font-bold text-[#1E293B] dark:text-[#F8FAFC] leading-relaxed">
+                      <div className="flex-1 min-w-0">
+                        <p className="text-xs font-bold text-[#1E293B] dark:text-[#F8FAFC] leading-relaxed break-words">
                           {language === 'en' ? activeTargetSign.hintEn : activeTargetSign.hintId}
                         </p>
                       </div>
                     </div>
                   </div>
+                )}
+
+                {/* Mobile Tripod / Table Framing Reminder Strip */}
+                {!detectionSuccess && (
+                  <button
+                    type="button"
+                    onClick={() => setShowMobileCamModal(true)}
+                    className="md:hidden w-full max-w-md mx-auto px-3 py-2 rounded-2xl bg-[#FFF8DB] dark:bg-[#FF9600]/15 border-2 border-[#FFC800] text-left flex items-center gap-2.5 cursor-pointer"
+                  >
+                    <DeviceMobileCamera
+                      size={22}
+                      weight="fill"
+                      className="text-[#E68A00] dark:text-[#FFD43B] shrink-0"
+                    />
+                    <span className="text-[11px] font-extrabold text-[#7A5600] dark:text-[#FDE68A] leading-snug">
+                      {t(
+                        'Tips HP: Taruh HP di meja/tripod & mundur hingga area wajah + dada terlihat agar kedua tangan bebas.',
+                        'Phone tip: Prop your phone on a table/tripod so your face & chest are visible and both hands are free.'
+                      )}
+                    </span>
+                  </button>
                 )}
 
                 {/* Camera Viewport Frame */}
@@ -1631,30 +1698,30 @@ export const LessonPage: React.FC = () => {
 
                   {/* Framing Guide Overlay */}
                   {streamActive && !detectionSuccess && (
-                    <div className="pointer-events-none absolute inset-0 z-10 flex flex-col justify-end items-center p-3 gap-2">
-                      <div className="w-[72%] h-[68%] rounded-2xl border-2 border-dashed border-white/35" />
-                      <div className="px-3 py-1 rounded-full bg-black/60 backdrop-blur-sm border border-white/20 text-white text-[11px] font-extrabold text-center shadow">
+                    <div className="pointer-events-none absolute inset-0 z-10 flex flex-col justify-end items-center p-2.5 sm:p-3 gap-2">
+                      <div className="w-[72%] h-[64%] rounded-2xl border-2 border-dashed border-white/35" />
+                      <div className="px-2.5 sm:px-3 py-1 rounded-full bg-black/60 backdrop-blur-sm border border-white/20 text-white text-[10px] sm:text-[11px] font-extrabold text-center shadow max-w-[92%]">
                         {t(
-                          'Posisikan tangan di area tengah dada/wajah sesuai contoh maskot',
-                          'Position hands at chest/face center matching the mascot'
+                          'Pastikan wajah & dada terlihat, lalu peragakan isyarat di depan dada',
+                          'Keep face & chest visible, then sign clearly in front of your chest'
                         )}
                       </div>
                     </div>
                   )}
 
                   {/* Corner Viewfinder Brackets */}
-                  <div className="absolute top-3 left-3 w-6 h-6 border-t-4 border-l-4 border-white pointer-events-none z-10" />
-                  <div className="absolute top-3 right-3 w-6 h-6 border-t-4 border-r-4 border-white pointer-events-none z-10" />
-                  <div className="absolute bottom-3 left-3 w-6 h-6 border-b-4 border-l-4 border-white pointer-events-none z-10" />
-                  <div className="absolute bottom-3 right-3 w-6 h-6 border-b-4 border-r-4 border-white pointer-events-none z-10" />
+                  <div className="absolute top-3 left-3 w-5 h-5 sm:w-6 sm:h-6 border-t-4 border-l-4 border-white pointer-events-none z-10" />
+                  <div className="absolute top-3 right-3 w-5 h-5 sm:w-6 sm:h-6 border-t-4 border-r-4 border-white pointer-events-none z-10" />
+                  <div className="absolute bottom-3 left-3 w-5 h-5 sm:w-6 sm:h-6 border-b-4 border-l-4 border-white pointer-events-none z-10" />
+                  <div className="absolute bottom-3 right-3 w-5 h-5 sm:w-6 sm:h-6 border-b-4 border-r-4 border-white pointer-events-none z-10" />
 
                   {/* Permission Request / Activation Prompt Overlay */}
                   {!streamActive && !cameraError && !detectionSuccess && (
-                    <div className="relative z-20 text-center p-5 text-white space-y-3 max-w-xs bg-black/45 backdrop-blur-sm rounded-2xl">
+                    <div className="relative z-20 text-center p-3.5 sm:p-5 mt-6 text-white space-y-2 sm:space-y-3 max-w-[88%] sm:max-w-xs bg-black/50 backdrop-blur-sm rounded-2xl">
                       {cameraLoading && (
-                        <div className="w-9 h-9 border-4 border-white/30 border-t-[#1A8CFF] rounded-full animate-spin mx-auto" />
+                        <div className="w-8 h-8 border-4 border-white/30 border-t-[#1A8CFF] rounded-full animate-spin mx-auto" />
                       )}
-                      <p className="text-xs font-extrabold leading-relaxed">
+                      <p className="text-[11px] sm:text-xs font-extrabold leading-relaxed">
                         {cameraLoading
                           ? t(
                               'Meminta izin kamera... Pilih "Allow / Izinkan" pada popup browser, atau klik tombol di bawah.',
@@ -1672,7 +1739,7 @@ export const LessonPage: React.FC = () => {
                           void startWebcam(true);
                         }}
                       >
-                        <Camera size={16} weight="bold" className="mr-1.5" />
+                        <Camera size={16} weight="bold" className="mr-1.5 shrink-0" />
                         {t('Izinkan & Nyalakan Kamera', 'Allow & Start Camera')}
                       </DuoButton>
                     </div>
@@ -1680,9 +1747,9 @@ export const LessonPage: React.FC = () => {
 
                   {/* Permission/Error State */}
                   {cameraError && !detectionSuccess && (
-                    <div className="relative z-20 text-center p-5 text-white space-y-3 max-w-xs bg-black/50 backdrop-blur-sm rounded-2xl">
-                      <CameraSlash size={34} weight="bold" className="mx-auto text-[#FF4B4B]" />
-                      <p className="text-xs font-bold text-[#FFDFE0] leading-relaxed">
+                    <div className="relative z-20 text-center p-3.5 sm:p-5 mt-6 text-white space-y-2 sm:space-y-3 max-w-[88%] sm:max-w-xs bg-black/55 backdrop-blur-sm rounded-2xl">
+                      <CameraSlash size={28} weight="bold" className="mx-auto text-[#FF4B4B]" />
+                      <p className="text-[11px] sm:text-xs font-bold text-[#FFDFE0] leading-relaxed">
                         {cameraError}
                       </p>
                       <DuoButton
@@ -1692,7 +1759,7 @@ export const LessonPage: React.FC = () => {
                           void startWebcam(true);
                         }}
                       >
-                        <Camera size={16} weight="bold" className="mr-1.5" />
+                        <Camera size={16} weight="bold" className="mr-1.5 shrink-0" />
                         {t('Izinkan & Coba Lagi', 'Allow & Retry Camera')}
                       </DuoButton>
                     </div>
@@ -1787,7 +1854,7 @@ export const LessonPage: React.FC = () => {
 
       {/* 3. FIXED BOTTOM ACTION & FEEDBACK SHEET */}
       <footer
-        className={`w-full min-h-[7rem] md:h-28 flex items-center px-6 py-4 transition-colors duration-200 select-none ${
+        className={`w-full shrink-0 min-h-[4.75rem] sm:min-h-[6.5rem] flex items-center px-4 sm:px-6 py-3 sm:py-4 transition-colors duration-200 select-none ${
           quizChecked && isAnswerCorrect
             ? 'bg-[#E6FCF5] dark:bg-[#0B2B23] border-t-2 border-[#12B886]'
             : quizChecked && !isAnswerCorrect
@@ -1795,16 +1862,16 @@ export const LessonPage: React.FC = () => {
             : 'bg-white dark:bg-[#0F172A] border-t-2 border-[#E2E8F0] dark:border-[#334155]'
         }`}
       >
-        <div className="max-w-4xl w-full mx-auto flex items-center justify-between gap-4">
+        <div className="max-w-4xl w-full mx-auto flex items-center justify-between gap-3 sm:gap-4">
           {/* Study Step: Single Continue button */}
           {currentStep?.type === 'study' && (
             <>
-              <div />
+              <div className="hidden sm:block" />
               <DuoButton
                 variant="blue"
                 size="lg"
                 onClick={handleNextStep}
-                className="w-full sm:w-auto min-w-[160px]"
+                className="w-full sm:w-auto sm:min-w-[160px]"
               >
                 {t('LANJUTKAN', 'CONTINUE')}
               </DuoButton>
@@ -1819,30 +1886,30 @@ export const LessonPage: React.FC = () => {
                   initial={{ opacity: 0, y: 12 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ type: 'spring', stiffness: 460, damping: 28 }}
-                  className="flex flex-col sm:flex-row sm:items-center justify-between w-full gap-4"
+                  className="flex flex-col sm:flex-row sm:items-center justify-between w-full gap-3 sm:gap-4"
                 >
                   {/* Feedback Message */}
-                  <div className="flex items-center gap-4">
+                  <div className="flex items-center gap-3 sm:gap-4 min-w-0">
                     <motion.div
                       initial={{ scale: 0.65 }}
                       animate={{ scale: 1 }}
                       transition={{ type: 'spring', stiffness: 520, damping: 20 }}
-                      className={`w-14 h-14 rounded-full flex items-center justify-center shrink-0 ${
+                      className={`w-11 h-11 sm:w-14 sm:h-14 rounded-full flex items-center justify-center shrink-0 ${
                         isAnswerCorrect
                           ? 'bg-white dark:bg-[#0F172A] text-[#12B886] dark:text-[#38D9A9] shadow-[0_2px_0_#0CA678]'
                           : 'bg-white dark:bg-[#0F172A] text-[#FF4B4B] dark:text-[#FF8787] shadow-[0_2px_0_#EA2B2B]'
                       }`}
                     >
                       {isAnswerCorrect ? (
-                        <Check size={32} weight="bold" />
+                        <Check size={26} weight="bold" />
                       ) : (
-                        <X size={32} weight="bold" />
+                        <X size={26} weight="bold" />
                       )}
                     </motion.div>
-                    <div>
+                    <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2 flex-wrap">
                         <h4
-                          className={`text-2xl font-black ${
+                          className={`text-lg sm:text-2xl font-black leading-tight ${
                             isAnswerCorrect
                               ? 'text-[#0CA678] dark:text-[#38D9A9]'
                               : 'text-[#EA2B2B] dark:text-[#FF8787]'
@@ -1857,22 +1924,22 @@ export const LessonPage: React.FC = () => {
                             : t('Jawaban yang benar:', 'Correct answer:')}
                         </h4>
                         {isAnswerCorrect && currentCombo >= 2 && (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#FF9600] text-white text-xs font-black shadow-[0_2px_0_#CC7800]">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#FF9600] text-white text-xs font-black shadow-[0_2px_0_#CC7800] whitespace-nowrap">
                             <Flame size={13} weight="fill" />
                             {currentCombo}x {t('KOMBO', 'COMBO')}
                           </span>
                         )}
                       </div>
                       {!isAnswerCorrect && currentStep.correctOptionIndex !== undefined && (
-                        <p className="text-sm font-black text-[#EA2B2B] dark:text-[#FF8787] mt-0.5">
+                        <p className="text-sm font-black text-[#EA2B2B] dark:text-[#FF8787] mt-0.5 break-words">
                           {currentStep.options?.[currentStep.correctOptionIndex]}
                         </p>
                       )}
                       {!isAnswerCorrect && brokenComboNotice && (
                         <p className="text-xs font-extrabold text-[#B91C1C] dark:text-[#FCA5A5] mt-0.5">
                           {t(
-                            `Kombo ${brokenComboNotice}x terputus — ayo bangun lagi!`,
-                            `${brokenComboNotice}x combo broken — build it right back!`
+                            `Kombo ${brokenComboNotice}x terputus - ayo bangun lagi!`,
+                            `${brokenComboNotice}x combo broken - build it right back!`
                           )}
                         </p>
                       )}
@@ -1884,17 +1951,18 @@ export const LessonPage: React.FC = () => {
                     variant={isAnswerCorrect ? 'mint' : 'red'}
                     size="lg"
                     onClick={handleNextStep}
-                    className="w-full sm:w-auto min-w-[160px]"
+                    className="w-full sm:w-auto sm:min-w-[160px] shrink-0"
                   >
                     {t('LANJUTKAN', 'CONTINUE')}
                   </DuoButton>
                 </motion.div>
               ) : (
-                <div className="flex items-center justify-between w-full">
+                <div className="flex items-center justify-between w-full gap-3">
                   <DuoButton
                     variant="white"
                     size="lg"
                     onClick={handleSkipGradedStep}
+                    className="flex-1 sm:flex-initial"
                   >
                     {t('LEWATI', 'SKIP')}
                   </DuoButton>
@@ -1904,7 +1972,7 @@ export const LessonPage: React.FC = () => {
                     size="lg"
                     disabled={!selectedOption}
                     onClick={handleCheckQuiz}
-                    className="min-w-[160px]"
+                    className="flex-1 sm:flex-initial sm:min-w-[160px]"
                   >
                     {t('PERIKSA', 'CHECK')}
                   </DuoButton>
@@ -1921,29 +1989,29 @@ export const LessonPage: React.FC = () => {
                   initial={{ opacity: 0, y: 12 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ type: 'spring', stiffness: 460, damping: 28 }}
-                  className="flex flex-col sm:flex-row sm:items-center justify-between w-full gap-4"
+                  className="flex flex-col sm:flex-row sm:items-center justify-between w-full gap-3 sm:gap-4"
                 >
-                  <div className="flex items-center gap-4">
+                  <div className="flex items-center gap-3 sm:gap-4 min-w-0">
                     <motion.div
                       initial={{ scale: 0.65 }}
                       animate={{ scale: 1 }}
                       transition={{ type: 'spring', stiffness: 520, damping: 20 }}
-                      className={`w-14 h-14 rounded-full flex items-center justify-center shrink-0 ${
+                      className={`w-11 h-11 sm:w-14 sm:h-14 rounded-full flex items-center justify-center shrink-0 ${
                         isAnswerCorrect
                           ? 'bg-white dark:bg-[#0F172A] text-[#12B886] dark:text-[#38D9A9] shadow-[0_2px_0_#0CA678]'
                           : 'bg-white dark:bg-[#0F172A] text-[#FF4B4B] dark:text-[#FF8787] shadow-[0_2px_0_#EA2B2B]'
                       }`}
                     >
                       {isAnswerCorrect ? (
-                        <Check size={32} weight="bold" />
+                        <Check size={26} weight="bold" />
                       ) : (
-                        <X size={32} weight="bold" />
+                        <X size={26} weight="bold" />
                       )}
                     </motion.div>
-                    <div>
+                    <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2 flex-wrap">
                         <h4
-                          className={`text-xl sm:text-2xl font-black ${
+                          className={`text-lg sm:text-2xl font-black leading-tight ${
                             isAnswerCorrect
                               ? 'text-[#0CA678] dark:text-[#38D9A9]'
                               : 'text-[#EA2B2B] dark:text-[#FF8787]'
@@ -1954,7 +2022,7 @@ export const LessonPage: React.FC = () => {
                             : t('Urutan belum tepat. Jawaban benar:', 'Incorrect order. Correct answer:')}
                         </h4>
                         {isAnswerCorrect && currentCombo >= 2 && (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#FF9600] text-white text-xs font-black shadow-[0_2px_0_#CC7800]">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#FF9600] text-white text-xs font-black shadow-[0_2px_0_#CC7800] whitespace-nowrap">
                             <Flame size={13} weight="fill" />
                             {currentCombo}x {t('KOMBO', 'COMBO')}
                           </span>
@@ -1963,7 +2031,7 @@ export const LessonPage: React.FC = () => {
                       {!isAnswerCorrect && currentStep.sentence && (
                         <p
                           data-testid="word-bank-expected-answer"
-                          className="text-sm font-black text-[#EA2B2B] dark:text-[#FF8787] mt-0.5"
+                          className="text-sm font-black text-[#EA2B2B] dark:text-[#FF8787] mt-0.5 break-words"
                         >
                           {currentStep.sentence.signs.join(' + ')}
                         </p>
@@ -1971,23 +2039,23 @@ export const LessonPage: React.FC = () => {
                       {!isAnswerCorrect && brokenComboNotice && (
                         <p className="text-xs font-extrabold text-[#B91C1C] dark:text-[#FCA5A5] mt-0.5">
                           {t(
-                            `Kombo ${brokenComboNotice}x terputus — ayo bangun lagi!`,
-                            `${brokenComboNotice}x combo broken — build it right back!`
+                            `Kombo ${brokenComboNotice}x terputus - ayo bangun lagi!`,
+                            `${brokenComboNotice}x combo broken - build it right back!`
                           )}
                         </p>
                       )}
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2.5 w-full sm:w-auto justify-end">
+                  <div className="flex items-center gap-2.5 w-full sm:w-auto justify-end shrink-0">
                     {!isAnswerCorrect && (
                       <DuoButton
                         variant="white"
                         size="lg"
                         onClick={handleRetryWordBank}
-                        className="flex-1 sm:flex-initial"
+                        className="flex-1 sm:flex-initial px-3 sm:px-6 text-xs sm:text-base whitespace-nowrap"
                       >
-                        <ArrowCounterClockwise size={18} weight="bold" className="mr-1.5" />
+                        <ArrowCounterClockwise size={16} weight="bold" className="mr-1.5 shrink-0" />
                         {t('COBA LAGI', 'TRY AGAIN')}
                       </DuoButton>
                     )}
@@ -1995,18 +2063,19 @@ export const LessonPage: React.FC = () => {
                       variant={isAnswerCorrect ? 'mint' : 'red'}
                       size="lg"
                       onClick={handleNextStep}
-                      className="flex-1 sm:flex-initial min-w-[150px]"
+                      className="flex-1 sm:flex-initial sm:min-w-[150px] px-3 sm:px-6 text-xs sm:text-base whitespace-nowrap"
                     >
                       {t('LANJUTKAN', 'CONTINUE')}
                     </DuoButton>
                   </div>
                 </motion.div>
               ) : (
-                <div className="flex items-center justify-between w-full">
+                <div className="flex items-center justify-between w-full gap-3">
                   <DuoButton
                     variant="white"
                     size="lg"
                     onClick={handleSkipGradedStep}
+                    className="flex-1 sm:flex-initial"
                   >
                     {t('LEWATI', 'SKIP')}
                   </DuoButton>
@@ -2016,7 +2085,7 @@ export const LessonPage: React.FC = () => {
                     size="lg"
                     disabled={selectedWordIndices.length === 0}
                     onClick={handleCheckWordBank}
-                    className="min-w-[160px]"
+                    className="flex-1 sm:flex-initial sm:min-w-[160px]"
                   >
                     {t('PERIKSA', 'CHECK')}
                   </DuoButton>
@@ -2027,16 +2096,16 @@ export const LessonPage: React.FC = () => {
 
           {/* Camera & Chained-Camera Step */}
           {(currentStep?.type === 'camera' || currentStep?.type === 'chained-camera') && (
-            <div className="flex items-center justify-between w-full gap-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between w-full gap-2.5 sm:gap-4">
               {detectionSuccess ? (
                 <motion.div
                   initial={{ opacity: 0, scale: 0.9 }}
                   animate={{ opacity: 1, scale: 1 }}
                   transition={{ type: 'spring', stiffness: 460, damping: 24 }}
-                  className="flex items-center gap-3 flex-wrap"
+                  className="flex items-center gap-2.5 sm:gap-3 flex-wrap"
                 >
-                  <div className="w-10 h-10 rounded-full bg-[#12B886] text-white flex items-center justify-center font-black shrink-0">
-                    <Check size={22} weight="bold" />
+                  <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-[#12B886] text-white flex items-center justify-center font-black shrink-0">
+                    <Check size={20} weight="bold" />
                   </div>
                   <span className="font-black text-base sm:text-lg text-[#0CA678] dark:text-[#38D9A9]">
                     {currentStep.type === 'chained-camera'
@@ -2051,7 +2120,7 @@ export const LessonPage: React.FC = () => {
                   )}
                 </motion.div>
               ) : (
-                <p className="text-xs font-bold text-[#64748B] dark:text-[#94A3B8]">
+                <p className="text-xs font-bold text-[#64748B] dark:text-[#94A3B8] leading-snug">
                   {currentStep.type === 'chained-camera' && chainedState
                     ? t(
                         `Isyarat ${activeChainedIndex + 1} dari ${chainedState.expectedSigns.length}: Peragakan "${activeTargetClass}" di depan kamera.`,
@@ -2069,7 +2138,7 @@ export const LessonPage: React.FC = () => {
                 size="lg"
                 disabled={!detectionSuccess}
                 onClick={handleNextStep}
-                className="min-w-[160px]"
+                className="w-full sm:w-auto sm:min-w-[160px] shrink-0"
               >
                 {t('LANJUTKAN', 'CONTINUE')}
               </DuoButton>
@@ -2077,6 +2146,78 @@ export const LessonPage: React.FC = () => {
           )}
         </div>
       </footer>
+
+      {/* Mobile Phone Camera Setup Reminder Modal */}
+      <Modal
+        isOpen={showMobileCamModal}
+        onClose={() => acknowledgeMobileCamTip(true)}
+        title={t('Persiapan Kamera di HP', 'Mobile Camera Setup')}
+      >
+        <div className="space-y-4 select-none">
+          <div className="flex items-center justify-center">
+            <div className="w-16 h-16 rounded-2xl bg-[#FFF8DB] dark:bg-[#FFC800]/15 border-2 border-[#FFC800] shadow-[0_3px_0_#E5B400] flex items-center justify-center text-[#E68A00] dark:text-[#FFD43B]">
+              <DeviceMobileCamera size={36} weight="fill" />
+            </div>
+          </div>
+
+          <p className="text-xs font-extrabold text-[#64748B] dark:text-[#94A3B8] text-center leading-relaxed">
+            {t(
+              'Banyak isyarat BISINDO membutuhkan kedua tangan dan ruang gerak di depan tubuh. Agar kamera mendeteksi dengan akurat:',
+              'Many BISINDO signs use both hands in front of your upper body. For accurate camera detection:'
+            )}
+          </p>
+
+          <div className="space-y-2.5">
+            <div className="p-3.5 rounded-2xl bg-[#F8FAFC] dark:bg-[#162032] border-2 border-[#E2E8F0] dark:border-[#334155] flex items-start gap-3">
+              <span className="w-6 h-6 rounded-full bg-[#1A8CFF] text-white font-black text-xs flex items-center justify-center shrink-0 mt-0.5">
+                1
+              </span>
+              <p className="text-xs font-bold text-[#1E293B] dark:text-[#F8FAFC] leading-relaxed">
+                {t(
+                  'Taruh atau sandarkan HP di atas meja / tripod — jangan dipegang satu tangan agar kedua tanganmu bebas bergerak.',
+                  'Place or prop your phone on a table or tripod — avoid holding it so both hands can sign freely.'
+                )}
+              </p>
+            </div>
+
+            <div className="p-3.5 rounded-2xl bg-[#F8FAFC] dark:bg-[#162032] border-2 border-[#E2E8F0] dark:border-[#334155] flex items-start gap-3">
+              <span className="w-6 h-6 rounded-full bg-[#FF9600] text-white font-black text-xs flex items-center justify-center shrink-0 mt-0.5">
+                2
+              </span>
+              <p className="text-xs font-bold text-[#1E293B] dark:text-[#F8FAFC] leading-relaxed">
+                {t(
+                  'Atur jarak sedikit mundur sampai area wajah dan dada terlihat jelas di layar dengan cahaya menghadap ke arahmu.',
+                  'Step back slightly until your face and chest area are clearly visible with good front lighting.'
+                )}
+              </p>
+            </div>
+          </div>
+
+          <div className="space-y-2 pt-1">
+            <DuoButton
+              variant="blue"
+              size="md"
+              fullWidth
+              onClick={() => acknowledgeMobileCamTip(true)}
+            >
+              <Camera size={18} weight="bold" className="mr-1.5" />
+              {t('SIAP, NYALAKAN KAMERA', 'READY, START CAMERA')}
+            </DuoButton>
+
+            <DuoButton
+              variant="ghost"
+              size="sm"
+              fullWidth
+              onClick={() => {
+                acknowledgeMobileCamTip(false);
+                handleNextStep();
+              }}
+            >
+              {t('Tidak Bisa Pakai Kamera Sekarang', "Can't Use Camera Right Now")}
+            </DuoButton>
+          </div>
+        </div>
+      </Modal>
 
       {/* Completion Modal (Learn Level or Character Practice) */}
       <Modal
@@ -2088,7 +2229,7 @@ export const LessonPage: React.FC = () => {
           const levelInfoBar = getXpLevelInfo(barXp);
           const finalLevelInfo = getXpLevelInfo(earnedSummary?.newXp ?? barXp);
           return (
-            <div className="text-center space-y-5 p-1 select-none">
+            <div className="text-center space-y-4 sm:space-y-5 p-0.5 sm:p-1 select-none">
               {/* Cheering Mascot Header */}
               <div className="relative flex flex-col items-center">
                 {earnedSummary?.leveledUp && (
@@ -2096,7 +2237,7 @@ export const LessonPage: React.FC = () => {
                     initial={{ scale: 0.7, opacity: 0, y: 8 }}
                     animate={{ scale: 1, opacity: 1, y: 0 }}
                     transition={{ delay: 0.35, type: 'spring', stiffness: 460, damping: 20 }}
-                    className="mb-1 inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#FFC800] text-[#1E293B] font-black text-xs uppercase tracking-wider shadow-[0_3px_0_#E5B400]"
+                    className="mb-1 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FFC800] text-[#1E293B] font-black text-xs uppercase tracking-wider shadow-[0_3px_0_#E5B400]"
                   >
                     <Crown size={15} weight="fill" />
                     <span>
@@ -2105,8 +2246,7 @@ export const LessonPage: React.FC = () => {
                   </motion.div>
                 )}
 
-                <div className="relative flex items-center justify-center">
-                  <div className="absolute w-28 h-28 rounded-full bg-gradient-to-tr from-[#FFC800]/25 via-[#1A8CFF]/20 to-[#12B886]/25 blur-md pointer-events-none" />
+                <div className="flex items-center justify-center">
                   <Mascot
                     directions={
                       completionMascot === 'rafael'
@@ -2118,7 +2258,7 @@ export const LessonPage: React.FC = () => {
                         ? '/mascots/rafael-reactions.webp'
                         : '/mascots/kana-reactions.webp'
                     }
-                    size={112}
+                    size={104}
                     label={completionMascot === 'rafael' ? 'Rafael' : 'Kana'}
                     forcedReaction={earnedSummary?.leveledUp ? 'heart' : 'delighted'}
                     bounceKey={isCompletedModalOpen ? 1 : 0}
@@ -2127,12 +2267,12 @@ export const LessonPage: React.FC = () => {
               </div>
 
               <div>
-                <h3 className="font-black text-3xl text-[#1E293B] dark:text-[#F8FAFC]">
+                <h3 className="font-black text-2xl sm:text-3xl text-[#1E293B] dark:text-[#F8FAFC] leading-tight">
                   {isCharacterPractice
                     ? t('Latihan Karakter Selesai!', 'Character Practice Complete!')
                     : t('Level Selesai!', 'Lesson Complete!')}
                 </h3>
-                <p className="text-sm font-extrabold text-[#64748B] dark:text-[#94A3B8] mt-1">
+                <p className="text-xs sm:text-sm font-extrabold text-[#64748B] dark:text-[#94A3B8] mt-1">
                   {earnedSummary?.isPerfect
                     ? t(
                         'Sempurna! Tanpa satu pun kesalahan di sesi ini!',
@@ -2151,28 +2291,28 @@ export const LessonPage: React.FC = () => {
               </div>
 
               {/* Reward Stat Cards (XP + Streak + optional Character Mastery) */}
-              <div className={`grid gap-3 ${isCharacterPractice ? 'grid-cols-3' : 'grid-cols-2'}`}>
+              <div className={`grid gap-2 sm:gap-3 ${isCharacterPractice ? 'grid-cols-3' : 'grid-cols-2'}`}>
                 {/* Animated XP Card */}
-                <div className="p-3.5 bg-white dark:bg-[#162032] rounded-2xl border-2 border-[#1A8CFF] shadow-[0_4px_0_#0066CC] text-center">
-                  <span className="text-[11px] font-black uppercase text-[#0066CC] dark:text-[#60B2FF] tracking-wider block">
+                <div className="p-2.5 sm:p-3.5 bg-white dark:bg-[#162032] rounded-2xl border-2 border-[#1A8CFF] shadow-[0_4px_0_#0066CC] text-center min-w-0">
+                  <span className="text-[10px] sm:text-[11px] font-black uppercase text-[#0066CC] dark:text-[#60B2FF] tracking-wider block truncate">
                     TOTAL XP
                   </span>
-                  <div className="font-black text-2xl sm:text-3xl text-[#1A8CFF] dark:text-[#60B2FF] mt-1 flex items-center justify-center gap-1 tabular-nums">
-                    <Lightning size={22} weight="fill" />
+                  <div className="font-black text-xl sm:text-3xl text-[#1A8CFF] dark:text-[#60B2FF] mt-1 flex items-center justify-center gap-0.5 sm:gap-1 tabular-nums">
+                    <Lightning size={18} weight="fill" className="shrink-0" />
                     <span>+{displayedXp}</span>
                   </div>
                 </div>
 
                 {/* Daily Streak Card */}
-                <div className="p-3.5 bg-white dark:bg-[#162032] rounded-2xl border-2 border-[#FF9600] shadow-[0_4px_0_#CC7800] text-center">
-                  <span className="text-[11px] font-black uppercase text-[#FF9600] tracking-wider block">
+                <div className="p-2.5 sm:p-3.5 bg-white dark:bg-[#162032] rounded-2xl border-2 border-[#FF9600] shadow-[0_4px_0_#CC7800] text-center min-w-0">
+                  <span className="text-[10px] sm:text-[11px] font-black uppercase text-[#FF9600] tracking-wider block truncate">
                     STREAK
                   </span>
-                  <div className="font-black text-2xl sm:text-3xl text-[#FF9600] mt-1 flex items-center justify-center gap-1">
-                    <Flame size={22} weight="fill" />
+                  <div className="font-black text-xl sm:text-3xl text-[#FF9600] mt-1 flex items-center justify-center gap-0.5 sm:gap-1">
+                    <Flame size={18} weight="fill" className="shrink-0" />
                     <span>{earnedSummary?.streak ?? 1}</span>
                   </div>
-                  <span className="text-[10px] font-black uppercase text-[#CC7800] dark:text-[#FFB74D] block mt-0.5">
+                  <span className="text-[9px] sm:text-[10px] font-black uppercase text-[#CC7800] dark:text-[#FFB74D] block mt-0.5 leading-tight">
                     {earnedSummary?.streakIncremented
                       ? t('+1 HARI!', '+1 DAY!')
                       : t('AKTIF HARI INI', 'ACTIVE TODAY')}
@@ -2180,14 +2320,14 @@ export const LessonPage: React.FC = () => {
                 </div>
 
                 {isCharacterPractice && (
-                  <div className="p-3.5 bg-white dark:bg-[#162032] rounded-2xl border-2 border-[#FFC800] shadow-[0_4px_0_#E5B400] text-center">
-                    <span className="text-[11px] font-black uppercase text-[#B58100] dark:text-[#FFD43B] tracking-wider block">
+                  <div className="p-2.5 sm:p-3.5 bg-white dark:bg-[#162032] rounded-2xl border-2 border-[#FFC800] shadow-[0_4px_0_#E5B400] text-center min-w-0">
+                    <span className="text-[10px] sm:text-[11px] font-black uppercase text-[#B58100] dark:text-[#FFD43B] tracking-wider block truncate">
                       {t('KUASA', 'MASTERY')}
                     </span>
-                    <div className="font-black text-2xl sm:text-3xl text-[#E5B400] dark:text-[#FFD43B] mt-1">
+                    <div className="font-black text-xl sm:text-3xl text-[#E5B400] dark:text-[#FFD43B] mt-1">
                       {characterMasterySummary?.averageMastery ?? 0}%
                     </div>
-                    <span className="text-[10px] font-black text-[#B58100] dark:text-[#FFD43B] block mt-0.5">
+                    <span className="text-[9px] sm:text-[10px] font-black text-[#B58100] dark:text-[#FFD43B] block mt-0.5 leading-tight">
                       {characterMasterySummary && characterMasterySummary.averageDelta > 0
                         ? `+${characterMasterySummary.averageDelta}%`
                         : t('Maksimal', 'Maxed')}
@@ -2222,10 +2362,10 @@ export const LessonPage: React.FC = () => {
 
               {/* Animated XP Rank & Level Progress Bar */}
               {earnedSummary && (
-                <div className="p-3.5 rounded-2xl bg-[#F8FAFC] dark:bg-[#162032] border-2 border-[#E2E8F0] dark:border-[#334155] space-y-2 text-left">
-                  <div className="flex items-center justify-between text-xs font-black">
+                <div className="p-3 sm:p-3.5 rounded-2xl bg-[#F8FAFC] dark:bg-[#162032] border-2 border-[#E2E8F0] dark:border-[#334155] space-y-2 text-left">
+                  <div className="flex flex-wrap items-center justify-between gap-1 text-xs font-black">
                     <span className="text-[#1E293B] dark:text-[#F8FAFC] flex items-center gap-1.5">
-                      <Crown size={15} weight="fill" className="text-[#FFC800]" />
+                      <Crown size={15} weight="fill" className="text-[#FFC800] shrink-0" />
                       Lv. {finalLevelInfo.level} ·{' '}
                       {language === 'en' ? finalLevelInfo.titleEn : finalLevelInfo.titleId}
                     </span>
@@ -2240,7 +2380,7 @@ export const LessonPage: React.FC = () => {
                     />
                   </div>
                   {earnedSummary.bestCombo >= 3 && (
-                    <div className="flex items-center justify-between text-[11px] font-extrabold text-[#64748B] dark:text-[#94A3B8]">
+                    <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] font-extrabold text-[#64748B] dark:text-[#94A3B8]">
                       <span>
                         {t('Rekor Kombo Terbaik:', 'All-time Best Combo:')}{' '}
                         <strong className="text-[#FF9600]">{earnedSummary.bestCombo}x</strong>
@@ -2268,6 +2408,48 @@ export const LessonPage: React.FC = () => {
             </div>
           );
         })()}
+      </Modal>
+
+      {/* Mobile Camera Placement Tip Modal */}
+      <Modal
+        isOpen={showMobileCamModal}
+        onClose={() => acknowledgeMobileCamTip(false)}
+        maxWidth="max-w-sm"
+      >
+        <div className="text-center space-y-4 select-none">
+          <div className="w-14 h-14 mx-auto rounded-2xl bg-[#E6F3FF] dark:bg-[#1A8CFF]/15 border-2 border-[#1A8CFF] flex items-center justify-center text-[#1A8CFF] dark:text-[#60B2FF]">
+            <DeviceMobileCamera size={30} weight="fill" />
+          </div>
+          <div className="space-y-1.5">
+            <h3 className="font-black text-xl text-[#1E293B] dark:text-[#F8FAFC]">
+              {t('Tips Kamera di HP', 'Mobile Camera Tip')}
+            </h3>
+            <p className="text-xs sm:text-sm font-bold text-[#64748B] dark:text-[#94A3B8] leading-relaxed">
+              {t(
+                'Sandarkan HP pada posisi stabil sejajar dada atau wajah agar kedua tanganmu bebas memperagakan isyarat BISINDO dengan jelas.',
+                'Prop your phone up stably at chest or face height so both hands are free to sign clearly.'
+              )}
+            </p>
+          </div>
+          <div className="flex flex-col gap-2 pt-1">
+            <DuoButton
+              variant="blue"
+              size="md"
+              fullWidth
+              onClick={() => acknowledgeMobileCamTip(true)}
+            >
+              {t('MENGERTI & NYALAKAN KAMERA', 'GOT IT & START CAMERA')}
+            </DuoButton>
+            <DuoButton
+              variant="ghost"
+              size="sm"
+              fullWidth
+              onClick={() => acknowledgeMobileCamTip(false)}
+            >
+              {t('Nanti Saja', 'Not Now')}
+            </DuoButton>
+          </div>
+        </div>
       </Modal>
     </div>
   );
