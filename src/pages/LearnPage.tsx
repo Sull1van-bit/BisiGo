@@ -196,42 +196,42 @@ export const LearnPage: React.FC = () => {
   const sOffsets = [0, 48, 0, -48];
 
   return (
-    <div className="min-h-screen bg-white dark:bg-[#0F172A] flex pb-20 md:pb-0 transition-colors duration-200" ref={containerRef}>
+    <div className="min-h-screen bg-white dark:bg-[#0F172A] flex pb-24 md:pb-0 overflow-x-clip transition-colors duration-200" ref={containerRef}>
       {/* 1. Left Sidebar */}
       <Sidebar />
 
       {/* 2. Main Content & 3. Right Sidebar Shell */}
-      <div className="flex-1 flex justify-center px-4 lg:px-8 py-6">
-        <div className="flex justify-center gap-8 xl:gap-12 w-full max-w-5xl">
+      <div className="flex-1 min-w-0 flex justify-center px-3.5 sm:px-4 lg:px-8 py-4 sm:py-6">
+        <div className="flex justify-center gap-8 xl:gap-12 w-full min-w-0 max-w-5xl">
           {/* Center Column: The Real Duolingo Stepping-Stone Path */}
-          <main className="w-full max-w-[540px] pt-2 pb-28 space-y-12">
+          <main className="w-full min-w-0 max-w-[540px] pt-1 sm:pt-2 pb-28 space-y-6 sm:space-y-10">
             {/* Compact Mobile/Tablet Progression Strip (visible when right sidebar is hidden) */}
             <div className="lg:hidden grid grid-cols-3 gap-2">
-              <div className="bg-[#F8FAFC] dark:bg-[#1E293B] border-2 border-[#E2E8F0] dark:border-[#334155] rounded-2xl px-3 py-2 flex items-center justify-center gap-1.5 font-black text-sm text-[#FF9600]">
-                <Flame size={18} weight="fill" />
-                <span>
+              <div className="min-w-0 bg-[#F8FAFC] dark:bg-[#1E293B] border-2 border-[#E2E8F0] dark:border-[#334155] rounded-2xl px-2 sm:px-3 py-2 flex items-center justify-center gap-1 sm:gap-1.5 font-black text-xs sm:text-sm text-[#FF9600] whitespace-nowrap">
+                <Flame size={16} weight="fill" className="shrink-0" />
+                <span className="truncate">
                   {streakInfo.effectiveStreak} {t('Hr', 'd')}
                 </span>
               </div>
-              <div className="bg-[#F8FAFC] dark:bg-[#1E293B] border-2 border-[#E2E8F0] dark:border-[#334155] rounded-2xl px-3 py-2 flex items-center justify-center gap-1.5 font-black text-sm text-[#1A8CFF] dark:text-[#60B2FF]">
-                <Lightning size={18} weight="fill" />
-                <span>
+              <div className="min-w-0 bg-[#F8FAFC] dark:bg-[#1E293B] border-2 border-[#E2E8F0] dark:border-[#334155] rounded-2xl px-2 sm:px-3 py-2 flex items-center justify-center gap-1 sm:gap-1.5 font-black text-xs sm:text-sm text-[#1A8CFF] dark:text-[#60B2FF] whitespace-nowrap">
+                <Lightning size={16} weight="fill" className="shrink-0" />
+                <span className="truncate">
                   Lv.{levelInfo.level} · {xp}
                 </span>
               </div>
-              <div className="bg-[#F8FAFC] dark:bg-[#1E293B] border-2 border-[#E2E8F0] dark:border-[#334155] rounded-2xl px-3 py-2 flex items-center justify-center gap-1.5 font-black text-sm text-[#E5B400] dark:text-[#FFD43B]">
-                <Crown size={18} weight="fill" />
-                <span>{currentCombo > 0 ? `${currentCombo}x` : `${bestCombo}x`}</span>
+              <div className="min-w-0 bg-[#F8FAFC] dark:bg-[#1E293B] border-2 border-[#E2E8F0] dark:border-[#334155] rounded-2xl px-2 sm:px-3 py-2 flex items-center justify-center gap-1 sm:gap-1.5 font-black text-xs sm:text-sm text-[#E5B400] dark:text-[#FFD43B] whitespace-nowrap">
+                <Crown size={16} weight="fill" className="shrink-0" />
+                <span className="truncate">{currentCombo > 0 ? `${currentCombo}x` : `${bestCombo}x`}</span>
               </div>
             </div>
 
             {/* Quick-link banner to Characters (Abjad A-Z & Angka 0-10) */}
-            <div className="bg-[#F8FAFC] dark:bg-[#1E293B] rounded-2xl border-2 border-[#E2E8F0] dark:border-[#334155] p-4 flex items-center justify-between gap-4">
-              <div className="flex items-center gap-3 min-w-0">
+            <div className="bg-[#F8FAFC] dark:bg-[#1E293B] rounded-2xl border-2 border-[#E2E8F0] dark:border-[#334155] p-3.5 sm:p-4 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0 flex-1">
                 <div className="w-10 h-10 rounded-xl bg-[#E6F3FF] dark:bg-[#1A8CFF]/15 border-2 border-[#1A8CFF] flex items-center justify-center text-[#1A8CFF] dark:text-[#60B2FF] shrink-0">
                   <TextAa size={20} weight="bold" />
                 </div>
-                <div className="min-w-0">
+                <div className="min-w-0 flex-1">
                   <p className="font-black text-sm text-[#1E293B] dark:text-[#F8FAFC] truncate">
                     {t('Huruf (A-Z) & Angka (0-10)', 'Alphabet (A-Z) & Numbers (0-10)')}
                   </p>
@@ -271,13 +271,13 @@ export const LearnPage: React.FC = () => {
                   {/* Unit Header Banner with Guidebook button */}
                   <div
                     data-testid={`unit-banner-${unit.id}`}
-                    className={`${themeStyle.bannerBg} rounded-2xl p-5 text-white flex items-center justify-between gap-4 ${themeStyle.bannerShadow}`}
+                    className={`${themeStyle.bannerBg} rounded-2xl p-4 sm:p-5 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 ${themeStyle.bannerShadow}`}
                   >
-                    <div className="space-y-1">
+                    <div className="space-y-1 min-w-0">
                       <span className="text-xs font-black uppercase tracking-wider opacity-90 block">
                         UNIT {unitIndex + 1}
                       </span>
-                      <h2 className="font-black text-xl sm:text-2xl tracking-tight leading-tight">
+                      <h2 className="font-black text-lg sm:text-2xl tracking-tight leading-tight">
                         {language === 'en' ? unit.title.en : unit.title.id}
                       </h2>
                       <p className="text-xs sm:text-sm font-bold opacity-95 max-w-sm">
@@ -289,7 +289,7 @@ export const LearnPage: React.FC = () => {
                       variant="white"
                       size="sm"
                       to="/dictionary"
-                      className="shrink-0 font-black text-xs"
+                      className="shrink-0 self-start sm:self-auto font-black text-xs"
                     >
                       <BookOpen size={18} weight="bold" className={`mr-1.5 ${themeStyle.guidebookIconColor} dark:text-[#F8FAFC]`} />
                       {t('KAMUS', 'GUIDEBOOK')}
@@ -422,7 +422,7 @@ export const LearnPage: React.FC = () => {
                               </div>
 
                               {/* Level ID Subtitle */}
-                              <span className="text-xs font-black text-[#64748B] dark:text-[#94A3B8] mt-3 tracking-wide text-center">
+                              <span className="text-xs font-black text-[#64748B] dark:text-[#94A3B8] mt-3 tracking-wide text-center max-w-[150px] sm:max-w-[190px] leading-tight">
                                 {language === 'en' ? level.title.en : level.title.id}
                               </span>
                             </div>

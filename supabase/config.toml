@@ -1,0 +1,11 @@
+project_id = "BisiGo"
+
+[auth]
+enabled = true
+site_url = "https://bisigo.vercel.app"
+additional_redirect_urls = ["https://bisigo.vercel.app/**", "http://localhost:3000/**"]
+enable_signup = true
+
+[auth.email]
+enabled = true
+enable_confirmations = false

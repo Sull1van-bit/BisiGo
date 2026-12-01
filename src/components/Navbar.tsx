@@ -11,22 +11,22 @@ export const Navbar: React.FC = () => {
 
   return (
     <header className="sticky top-0 z-40 bg-white dark:bg-[#0F172A] border-b-2 border-[#E2E8F0] dark:border-[#334155]">
-      <div className="max-w-6xl mx-auto px-6 h-20 flex items-center justify-between">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 sm:h-20 flex items-center justify-between gap-2">
         {/* Brand Wordmark */}
         <Link
           to="/"
-          className="flex items-center gap-3 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1A8CFF] rounded-2xl p-1"
+          className="flex items-center gap-2.5 sm:gap-3 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1A8CFF] rounded-2xl p-1 shrink-0"
         >
-          <div className="w-10 h-10 rounded-2xl bg-[#1A8CFF] shadow-[0_3px_0_#0066CC] flex items-center justify-center text-white">
-            <HandPeace size={24} weight="fill" />
+          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-[#1A8CFF] shadow-[0_3px_0_#0066CC] flex items-center justify-center text-white shrink-0">
+            <HandPeace size={22} weight="fill" />
           </div>
-          <span className="font-black text-3xl text-[#1A8CFF] tracking-tight">
+          <span className="font-black text-2xl sm:text-3xl text-[#1A8CFF] tracking-tight">
             BisiGo
           </span>
         </Link>
 
         {/* Right Controls: Theme Toggle, Language Selector & Auth CTA */}
-        <div className="flex items-center gap-3 sm:gap-4">
+        <div className="flex items-center gap-2 sm:gap-4 shrink-0">
           <ThemeToggle compact />
 
           <div className="hidden sm:flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8]">

@@ -51,12 +51,12 @@ export const HomePage: React.FC = () => {
     <div className="min-h-screen flex flex-col bg-white dark:bg-[#0F172A] transition-colors duration-200">
       <Navbar />
 
-      <main className="flex-1 max-w-6xl w-full mx-auto px-6 py-10 md:py-16 space-y-16 select-none">
+      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-10 md:py-14 space-y-12 md:space-y-16 select-none">
         {/* HERO SECTION */}
-        <section className="grid md:grid-cols-2 gap-12 items-center">
+        <section className="grid lg:grid-cols-2 gap-8 lg:gap-12 items-center">
           {/* Left Side: Interactive Visual Showcase Card */}
-          <div className="bg-white dark:bg-[#1E293B] rounded-3xl border-2 border-[#E2E8F0] dark:border-[#334155] p-6 shadow-[0_6px_0_#CBD5E1] dark:shadow-[0_6px_0_#070B14] space-y-4">
-            <div className="flex items-center justify-between pb-2 border-b-2 border-[#E2E8F0] dark:border-[#334155]">
+          <div className="bg-white dark:bg-[#1E293B] rounded-3xl border-2 border-[#E2E8F0] dark:border-[#334155] p-4 sm:p-6 shadow-[0_6px_0_#CBD5E1] dark:shadow-[0_6px_0_#070B14] space-y-4 min-w-0">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b-2 border-[#E2E8F0] dark:border-[#334155]">
               <span className="text-xs font-black uppercase tracking-wider text-[#0066CC] dark:text-[#60B2FF]">
                 {t('Coba Tebak Isyarat', 'Try Guessing the Sign')}
               </span>
@@ -76,7 +76,7 @@ export const HomePage: React.FC = () => {
                     setSelectedQuizOption(null);
                     setQuizFeedback('idle');
                   }}
-                  className={`py-2 px-3 rounded-xl font-black text-xs uppercase tracking-wider transition-all ${
+                  className={`py-2 px-2 sm:px-3 rounded-xl font-black text-[11px] sm:text-xs uppercase tracking-wide transition-all leading-tight ${
                     activeSignIndex === idx
                       ? 'bg-[#1A8CFF] text-white shadow-[0_3px_0_#0066CC] translate-y-[-2px]'
                       : 'bg-[#F8FAFC] dark:bg-[#162032] text-[#64748B] dark:text-[#94A3B8] hover:bg-[#E2E8F0] dark:hover:bg-[#273549]'
@@ -88,15 +88,15 @@ export const HomePage: React.FC = () => {
             </div>
 
             {/* Active Gesture Illustration */}
-            <div className="flex items-center gap-4 bg-[#F8FAFC] dark:bg-[#162032] p-4 rounded-2xl border-2 border-[#E2E8F0] dark:border-[#334155]">
+            <div className="flex flex-col sm:flex-row items-center gap-3 sm:gap-4 bg-[#F8FAFC] dark:bg-[#162032] p-4 rounded-2xl border-2 border-[#E2E8F0] dark:border-[#334155] text-center sm:text-left">
               <ChibiSignDemonstrator
                 character={activeSign.unitId === 'unit-1' || activeSign.modelCategory === 'angka' ? 'rafael' : 'kana'}
                 signClass={activeSign.roboflowClass}
                 size="md"
                 className="shrink-0"
               />
-              <div className="space-y-1">
-                <h3 className="font-black text-xl text-[#1E293B] dark:text-[#F8FAFC]">
+              <div className="space-y-1 min-w-0">
+                <h3 className="font-black text-lg sm:text-xl text-[#1E293B] dark:text-[#F8FAFC]">
                   {formatSignLabel(activeSign, language)}
                 </h3>
                 <p className="text-xs font-extrabold text-[#64748B] dark:text-[#94A3B8] leading-relaxed">
@@ -110,7 +110,7 @@ export const HomePage: React.FC = () => {
               <p className="text-xs font-black uppercase tracking-wide text-[#1E293B] dark:text-[#F8FAFC]">
                 {t('Tebak Isyarat Ini:', 'Guess This Gesture:')}
               </p>
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 {showcaseSigns.map((s, idx) => (
                   <DuoCard
                     key={`${s.modelCategory}-${s.roboflowClass}`}
@@ -126,15 +126,15 @@ export const HomePage: React.FC = () => {
                     onClick={() => handleCheckQuiz(s.wordId)}
                     className="py-2.5 px-3 text-xs font-black"
                   >
-                    <span>{s.wordId}</span>
+                    <span className="leading-snug">{s.wordId}</span>
                   </DuoCard>
                 ))}
               </div>
 
               {quizFeedback === 'correct' && (
                 <p className="text-xs font-black text-[#0CA678] dark:text-[#38D9A9] flex items-center gap-1 mt-1">
-                  <CheckCircle size={16} weight="fill" />
-                  {t('Tepat sekali! Kamu sudah siap belajar.', 'Spot on! You are ready to learn.')}
+                  <CheckCircle size={16} weight="fill" className="shrink-0" />
+                  <span>{t('Tepat sekali! Kamu sudah siap belajar.', 'Spot on! You are ready to learn.')}</span>
                 </p>
               )}
               {quizFeedback === 'incorrect' && (
@@ -149,31 +149,31 @@ export const HomePage: React.FC = () => {
           </div>
 
           {/* Right Side: BisiGo Headline & Stacked 3D Buttons */}
-          <div className="space-y-5">
+          <div className="space-y-5 min-w-0">
             {/* Interactive Cursor-Tracking Mascots (no redundant name pills underneath) */}
             <div className="inline-flex items-end gap-2">
               <Mascot
                 directions="/mascots/rafael-directions.webp"
                 reactions="/mascots/rafael-reactions.webp"
-                size={104}
+                size={96}
                 label="Rafael"
               />
               <Mascot
                 directions="/mascots/kana-directions.webp"
                 reactions="/mascots/kana-reactions.webp"
-                size={104}
+                size={96}
                 label="Kana"
               />
             </div>
 
-            <h1 className="font-black text-4xl sm:text-5xl text-[#1E293B] dark:text-[#F8FAFC] tracking-tight leading-[1.15]">
+            <h1 className="font-black text-3xl sm:text-4xl lg:text-5xl text-[#1E293B] dark:text-[#F8FAFC] tracking-tight leading-[1.15]">
               {t(
                 'Belajar Bahasa Isyarat Indonesia langsung lewat kamera.',
                 'Learn Indonesian Sign Language right in front of your camera.'
               )}
             </h1>
 
-            <p className="text-base font-bold text-[#64748B] dark:text-[#94A3B8] leading-relaxed">
+            <p className="text-sm sm:text-base font-bold text-[#64748B] dark:text-[#94A3B8] leading-relaxed">
               {t(
                 'Pelajari 23 kata inti BISINDO dalam 4 unit latihan kalimat, ditambah halaman Huruf (A-Z) dan Angka (0-10) dengan pengecekan kamera langsung di perangkatmu.',
                 'Practice 23 core BISINDO words across 4 sentence-building units, plus a dedicated Characters page for Alphabet (A-Z) and Numbers (0-10) checked directly on your device.'

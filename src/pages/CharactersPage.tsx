@@ -73,20 +73,20 @@ export const CharactersPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-white dark:bg-[#0F172A] flex pb-20 md:pb-0 transition-colors duration-200 select-none">
+    <div className="min-h-screen bg-white dark:bg-[#0F172A] flex pb-24 md:pb-0 overflow-x-clip transition-colors duration-200 select-none">
       {/* 1. Left Sidebar */}
       <Sidebar />
 
       {/* 2. Main Content & 3. Right Sidebar Shell */}
-      <div className="flex-1 flex justify-center px-4 lg:px-8 py-6">
-        <div className="flex justify-center gap-8 xl:gap-12 w-full max-w-5xl">
+      <div className="flex-1 min-w-0 flex justify-center px-3.5 sm:px-4 lg:px-8 py-4 sm:py-6">
+        <div className="flex justify-center gap-8 xl:gap-12 w-full min-w-0 max-w-5xl">
           {/* Center Column */}
-          <main className="w-full max-w-[600px] pt-2 pb-24 space-y-6">
+          <main className="w-full min-w-0 max-w-[600px] pt-1 sm:pt-2 pb-24 space-y-6">
             {/* Duolingo-style Top Tabs: Abjad (A-Z) | Angka (0-10) */}
             <div
               role="tablist"
               aria-label={t('Kategori Karakter BISINDO', 'BISINDO Character Categories')}
-              className="grid grid-cols-2 gap-3 p-1.5 bg-[#F8FAFC] dark:bg-[#1E293B] rounded-2xl border-2 border-[#E2E8F0] dark:border-[#334155]"
+              className="grid grid-cols-2 gap-2 sm:gap-3 p-1.5 bg-[#F8FAFC] dark:bg-[#1E293B] rounded-2xl border-2 border-[#E2E8F0] dark:border-[#334155]"
             >
               <button
                 type="button"
@@ -94,13 +94,13 @@ export const CharactersPage: React.FC = () => {
                 aria-selected={activeTab === 'abjad'}
                 data-testid="characters-tab-abjad"
                 onClick={() => handleSelectTab('abjad')}
-                className={`py-3 px-4 rounded-xl font-black text-sm uppercase tracking-wider transition-all flex items-center justify-center gap-2 ${
+                className={`py-2.5 sm:py-3 px-2 sm:px-3 xl:px-4 rounded-xl font-black text-xs xl:text-sm uppercase tracking-wide transition-all flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap ${
                   activeTab === 'abjad'
                     ? 'bg-[#1A8CFF] text-white shadow-[0_3px_0_#0066CC]'
                     : 'text-[#64748B] dark:text-[#94A3B8] hover:text-[#1E293B] dark:hover:text-[#F8FAFC]'
                 }`}
               >
-                <TextAa size={20} weight="bold" />
+                <TextAa size={18} weight="bold" className="shrink-0" />
                 <span>{t('Abjad (A-Z)', 'Alphabet (A-Z)')}</span>
               </button>
 
@@ -110,19 +110,19 @@ export const CharactersPage: React.FC = () => {
                 aria-selected={activeTab === 'angka'}
                 data-testid="characters-tab-angka"
                 onClick={() => handleSelectTab('angka')}
-                className={`py-3 px-4 rounded-xl font-black text-sm uppercase tracking-wider transition-all flex items-center justify-center gap-2 ${
+                className={`py-2.5 sm:py-3 px-2 sm:px-3 xl:px-4 rounded-xl font-black text-xs xl:text-sm uppercase tracking-wide transition-all flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap ${
                   activeTab === 'angka'
                     ? 'bg-[#3B5BDB] text-white shadow-[0_3px_0_#2B44A8]'
                     : 'text-[#64748B] dark:text-[#94A3B8] hover:text-[#1E293B] dark:hover:text-[#F8FAFC]'
                 }`}
               >
-                <Hash size={20} weight="bold" />
+                <Hash size={18} weight="bold" className="shrink-0" />
                 <span>{t('Angka (0-10)', 'Numbers (0-10)')}</span>
               </button>
             </div>
 
             {/* Category Hero Header + Tips + Primary Practice CTA */}
-            <section className="bg-white dark:bg-[#1E293B] rounded-3xl border-2 border-[#E2E8F0] dark:border-[#334155] shadow-[0_4px_0_#CBD5E1] dark:shadow-[0_4px_0_#070B14] p-6 space-y-4 text-center">
+            <section className="bg-white dark:bg-[#1E293B] rounded-3xl border-2 border-[#E2E8F0] dark:border-[#334155] shadow-[0_4px_0_#CBD5E1] dark:shadow-[0_4px_0_#070B14] p-5 sm:p-6 space-y-4 text-center">
               <div className="space-y-2">
                 <h1 className="font-black text-2xl sm:text-3xl text-[#1E293B] dark:text-[#F8FAFC] tracking-tight">
                   {activeTab === 'abjad'
@@ -153,9 +153,9 @@ export const CharactersPage: React.FC = () => {
                   size="lg"
                   data-testid="characters-practice-btn"
                   onClick={() => handleStartPractice()}
-                  className="w-full sm:w-auto min-w-[230px]"
+                  className="w-full sm:w-auto sm:min-w-[230px]"
                 >
-                  <Play size={18} weight="fill" className="mr-2" />
+                  <Play size={18} weight="fill" className="mr-2 shrink-0" />
                   {t('MULAI LATIHAN', 'LEARN THE CHARACTERS')}
                 </DuoButton>
 
@@ -182,7 +182,7 @@ export const CharactersPage: React.FC = () => {
             >
               <div
                 data-testid="characters-grid"
-                className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3.5"
+                className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-4 gap-3.5"
               >
                 {signs.map(sign => {
                   const mastery = getCharacterMastery(sign.roboflowClass);

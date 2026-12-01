@@ -50,11 +50,11 @@ export const DuoCard: React.FC<DuoCardProps> = ({
         playSfx('select');
         onClick?.();
       }}
-      className={`w-full text-left font-bold rounded-2xl px-5 py-3.5 transition-all duration-75 select-none flex items-center justify-between gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1A8CFF] ${stateClasses} ${
+      className={`w-full text-left font-bold rounded-2xl px-4 sm:px-5 py-3 sm:py-3.5 transition-all duration-75 select-none flex items-center justify-between gap-2.5 sm:gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1A8CFF] ${stateClasses} ${
         disabled ? 'cursor-not-allowed opacity-60 active:translate-y-0 shadow-none' : 'cursor-pointer'
       } ${className}`}
     >
-      <div className="flex items-center gap-3.5 flex-1">
+      <div className="flex items-center gap-2.5 sm:gap-3.5 flex-1 min-w-0">
         {shortcutNumber && (
           <span
             className={`w-7 h-7 rounded-lg text-xs font-black flex items-center justify-center shrink-0 ${shortcutClass}`}
@@ -62,7 +62,7 @@ export const DuoCard: React.FC<DuoCardProps> = ({
             {shortcutNumber}
           </span>
         )}
-        <div className="flex-1">{children}</div>
+        <div className="flex-1 min-w-0 break-words">{children}</div>
       </div>
     </button>
   );
